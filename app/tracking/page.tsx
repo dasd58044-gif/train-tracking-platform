@@ -1,8 +1,11 @@
 import TrackingClient from "@/components/tracking/tracking-client";
+import AdSlot from "@/components/ads/ad-slot";
+import { getPublicAdPlacement } from "@/lib/ads/public";
 
 export const dynamic = "force-dynamic";
 
-export default function TrackingPage() {
+export default async function TrackingPage() {
+  const ad = await getPublicAdPlacement("tracking_below_map");
   return (
     <section className="inner-page container">
       <span className="section-kicker">LIVE TRAIN TRACKING</span>
@@ -13,6 +16,7 @@ export default function TrackingPage() {
       <div style={{ marginTop: 28 }}>
         <TrackingClient />
       </div>
+      <AdSlot placement={ad} />
       <p className="privacy-note">
         বর্তমানে কোনো অনুমোদিত GPS/TTMS feed সংযুক্ত না থাকলে এখানে লাইভ ট্রেন দেখাবে না। বাস্তব অবস্থান ও ETA প্রকাশের আগে উৎস যাচাই এবং রেলপথে map-matched distance প্রয়োজন।
       </p>
