@@ -22,6 +22,14 @@ Next.js supports a Backend-for-Frontend pattern through Route Handlers and serve
 - **Maps:** MapLibre with a licensed, configurable tile provider.
 - **Observability:** structured logs, request IDs, error reporting, health checks, and audit logs for admin actions.
 
+## Initial RBAC and tracking implementation
+
+The first admin security layer uses Supabase Auth cookie sessions with `@supabase/ssr`, a server-only permission guard, and a database-backed role assignment table. Roles are read under a per-user RLS policy; role writes are unavailable to browser clients. The privileged server API uses a server-only Supabase secret key and database functions that atomically mutate roles and append audit records. The final active super administrator is protected against concurrent revocation. Admin roles must be bootstrapped through the trusted SQL Editor.
+
+The initial role set is `super_admin`, `admin`, `timetable_editor`, `tracking_operator`, `data_reviewer`, and `support_agent`. Every protected page and API route must enforce permission server-side; UI visibility is not an authorization boundary.
+
+Station-specific live tracking is designed around a verified public live position, a published directional schedule, route station chainage, and a rolling speed derived from recent verified observations. ETA must never use straight-line GPS distance. If map-matched rail progress, a fresh position, or a usable speed is unavailable, the API returns an unavailable ETA rather than inventing one. The live API only exposes positions already allowed by the public RLS policy and filters out observations older than ten minutes.
+
 ## Suggested application modules
 
 ```text
