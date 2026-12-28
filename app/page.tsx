@@ -1,113 +1,114 @@
 import Link from "next/link";
 
-const features = [
-  {
-    number: "01",
-    title: "ট্রেন খুঁজুন",
-    description: "ট্রেনের নাম বা নম্বর দিয়ে প্রয়োজনীয় তথ্য খুঁজে পাওয়ার পরিকল্পনা।",
-    href: "/trains",
-    link: "ট্রেন অনুসন্ধান"
-  },
-  {
-    number: "02",
-    title: "স্টেশন তথ্য",
-    description: "স্টেশন, অবস্থান এবং সংশ্লিষ্ট যাত্রার তথ্য এক জায়গায়।",
-    href: "/stations",
-    link: "স্টেশন দেখুন"
-  },
-  {
-    number: "03",
-    title: "লাইভ ট্র্যাকিং",
-    description: "যাচাইকৃত উৎস পাওয়া গেলে ট্রেনের অবস্থান ও তথ্য দেখানো হবে।",
-    href: "/tracking",
-    link: "ট্র্যাকিং সম্পর্কে"
-  }
+const shortcuts = [
+  { icon: "🚆", title: "ট্রেন খুঁজুন", detail: "নাম বা নম্বর দিয়ে", href: "/trains" },
+  { icon: "📍", title: "স্টেশন খুঁজুন", detail: "স্টেশন ও বোর্ড", href: "/stations" },
+  { icon: "🗺️", title: "লাইভ ট্র্যাকিং", detail: "অবস্থান ও আপডেট", href: "/tracking" }
+];
+
+const popularRoutes = [
+  ["ঢাকা", "চট্টগ্রাম"],
+  ["ঢাকা", "রাজশাহী"],
+  ["ঢাকা", "সিলেট"],
+  ["ঢাকা", "খুলনা"]
 ];
 
 export default function HomePage() {
   return (
-    <>
-      <section className="hero-section">
-        <div className="hero-glow" aria-hidden="true" />
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> বাংলাদেশ রেলযাত্রার ডিজিটাল সহকারী</div>
-            <h1>আপনার পরবর্তী<br /><span>রেলযাত্রা</span> হোক সহজ।</h1>
-            <p className="hero-description">
-              ট্রেন, স্টেশন, রুট এবং যাত্রার প্রয়োজনীয় তথ্য খুঁজে পাওয়ার
-              জন্য তৈরি হচ্ছে একটি সহজ ও নির্ভরযোগ্য প্ল্যাটফর্ম।
-            </p>
-            <div className="hero-actions">
-              <Link className="button button-primary" href="/trains">ট্রেন খুঁজুন <span>→</span></Link>
-              <Link className="button button-quiet" href="/stations">স্টেশন দেখুন</Link>
+    <div className="home-shell">
+      <section className="home-hero">
+        <div className="container home-layout">
+          <div className="welcome-copy">
+            <span className="eyebrow"><span className="live-dot" /> বাংলাদেশ রেলযাত্রার সহকারী</span>
+            <h1>ট্রেন খুঁজুন,<br /><em>নিশ্চিন্তে যাত্রা করুন।</em></h1>
+            <p>ট্রেনের সময়সূচি, রুট ও স্টেশনের তথ্য—সবকিছু এক জায়গায়, সহজ বাংলায়।</p>
+            <div className="welcome-points">
+              <span>✓ সহজ অনুসন্ধান</span>
+              <span>✓ মোবাইল-ফ্রেন্ডলি</span>
+              <span>✓ তথ্যের স্বচ্ছতা</span>
             </div>
-            <div className="trust-note"><span>✓</span> যাচাই করা তথ্যকেই অগ্রাধিকার</div>
           </div>
 
-          <div className="search-card">
-            <div className="search-card-top">
+          <div className="journey-box">
+            <div className="journey-heading">
               <div>
-                <span className="card-kicker">আপনার যাত্রা</span>
-                <h2>ট্রেন অনুসন্ধান</h2>
+                <span className="mini-label">আপনার যাত্রা পরিকল্পনা</span>
+                <h2>কোথায় যাবেন?</h2>
               </div>
-              <span className="search-icon" aria-hidden="true">⌕</span>
+              <span className="journey-emoji" aria-hidden="true">🚆</span>
             </div>
             <form action="/trains" method="get" className="journey-form">
-              <label>
-                <span>কোথা থেকে</span>
-                <input name="from" placeholder="যাত্রা শুরুর স্টেশন" />
-              </label>
-              <div className="route-divider"><span>⇅</span></div>
-              <label>
-                <span>কোথায় যাবেন</span>
-                <input name="to" placeholder="গন্তব্য স্টেশন" />
-              </label>
-              <label>
+              <div className="station-fields">
+                <label className="station-field">
+                  <span className="field-icon origin-icon" />
+                  <span className="field-content">
+                    <small>যাত্রা শুরু</small>
+                    <input name="from" placeholder="কোন স্টেশন থেকে?" autoComplete="off" />
+                  </span>
+                </label>
+                <div className="station-connector"><span /></div>
+                <label className="station-field">
+                  <span className="field-icon destination-icon" />
+                  <span className="field-content">
+                    <small>গন্তব্য</small>
+                    <input name="to" placeholder="কোথায় যাবেন?" autoComplete="off" />
+                  </span>
+                </label>
+              </div>
+              <label className="date-field">
                 <span>যাত্রার তারিখ</span>
                 <input name="date" type="date" />
               </label>
-              <button className="button button-primary search-submit" type="submit">অনুসন্ধান করুন <span>→</span></button>
+              <button className="search-button" type="submit"><span>ট্রেন খুঁজুন</span><b>→</b></button>
             </form>
-            <p className="form-footnote">অনুসন্ধান ফলাফল দেখাতে যাচাইকৃত রেল তথ্য সংযুক্ত করা হবে।</p>
+            <p className="search-hint">শুরু ও গন্তব্য লিখে অনুসন্ধান করুন।</p>
           </div>
-        </div>
-        <div className="container hero-bottom">
-          <span>পরিকল্পিত সেবা</span>
-          <div className="hero-bottom-line" />
-          <span>ওয়েব প্রথম · মোবাইল অ্যাপ পরে</span>
         </div>
       </section>
 
-      <section className="container feature-section">
-        <div className="section-heading">
+      <section className="container quick-section">
+        <div className="section-title-row">
           <div>
-            <span className="section-kicker">এক জায়গায় প্রয়োজনীয় তথ্য</span>
-            <h2>যাত্রার পরিকল্পনা হোক আরও গোছানো</h2>
+            <span className="mini-label">দ্রুত প্রবেশ</span>
+            <h2>আপনি কী খুঁজছেন?</h2>
           </div>
-          <p>প্রথমে প্রয়োজনীয় ওয়েব অভিজ্ঞতা, এরপর ধাপে ধাপে আরও সেবা।</p>
+          <span className="section-note">এক ট্যাপেই প্রয়োজনীয় পেজ</span>
         </div>
-        <div className="feature-grid">
-          {features.map((feature) => (
-            <article className="feature-card" key={feature.number}>
-              <span className="feature-number">{feature.number}</span>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-              <Link href={feature.href}>{feature.link} <span>↗</span></Link>
-            </article>
+        <div className="shortcut-grid">
+          {shortcuts.map((item) => (
+            <Link className="shortcut-card" href={item.href} key={item.href}>
+              <span className="shortcut-icon">{item.icon}</span>
+              <span className="shortcut-copy"><strong>{item.title}</strong><small>{item.detail}</small></span>
+              <span className="shortcut-arrow">↗</span>
+            </Link>
           ))}
         </div>
       </section>
 
-      <section className="notice-section">
-        <div className="container notice-inner">
-          <div className="notice-symbol">i</div>
+      <section className="container routes-section">
+        <div className="section-title-row">
           <div>
-            <strong>তথ্যের স্বচ্ছতা আমাদের অঙ্গীকার</strong>
-            <p>এখনো কোনো অফিসিয়াল সময়সূচি বা লাইভ লোকেশন ফিড সংযুক্ত হয়নি। তথ্য যাচাই না হওয়া পর্যন্ত এখানে বাস্তব ট্রেনের অবস্থান বা সময় দেখানো হবে না।</p>
+            <span className="mini-label">জনপ্রিয় রুট</span>
+            <h2>কোথায় যেতে চান?</h2>
           </div>
-          <span className="notice-status">প্রাথমিক নির্মাণপর্ব</span>
+        </div>
+        <div className="route-chips">
+          {popularRoutes.map(([from, to]) => (
+            <Link href={`/trains?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`} key={from + to}>
+              <span>{from}</span><b>→</b><span>{to}</span>
+            </Link>
+          ))}
         </div>
       </section>
-    </>
+
+      <section className="container data-note">
+        <span className="note-icon">i</span>
+        <div>
+          <strong>নির্ভরযোগ্য তথ্য, স্বচ্ছভাবে</strong>
+          <p>এই মুহূর্তে অফিসিয়াল সময়সূচি বা লাইভ লোকেশন ডেটা সংযুক্ত হয়নি। যাচাইকৃত উৎস যুক্ত হওয়ার আগে কোনো ট্রেনের সময় বা অবস্থান অনুমান করে দেখানো হবে না।</p>
+        </div>
+        <span className="note-tag">তথ্য সংযোগের কাজ চলছে</span>
+      </section>
+    </div>
   );
 }
