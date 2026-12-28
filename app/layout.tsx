@@ -101,7 +101,7 @@ export default function RootLayout({
               <strong>RailBondhu</strong>
               <p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p>
             </div>
-            <span>তথ্যের নির্ভুলতা ও যাত্রীর গোপনীয়তা আমাদের অগ্রাধিকার।</span>
+            <span>তথ্যের নির্ভুলতা ও যাত্রীর গোপনীয়তা আমাদের অগ্রাধিকার। <Link href="/privacy">Privacy Policy</Link></span>
           </div>
         </footer>
       </body>
