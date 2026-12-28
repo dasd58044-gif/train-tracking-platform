@@ -6,6 +6,10 @@ test("calculates ETA from map-matched rail distance and rolling speed", () => {
   assert.equal(calculateRailEtaMinutes(20, 50, 60), 30);
 });
 
+test("adds known scheduled dwell time before the target station", () => {
+  assert.equal(calculateRailEtaMinutes(20, 50, 60, 8), 38);
+});
+
 test("returns zero when the train reaches the target chainage", () => {
   assert.equal(calculateRailEtaMinutes(50, 50, 45), 0);
 });
