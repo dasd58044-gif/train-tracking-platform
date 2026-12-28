@@ -40,3 +40,11 @@ Research checked: 2026-12-29.
 - Live map: official GPS if authorized; otherwise clear “live data unavailable” state. Never interpolate scheduled time into a fake live marker.
 - Passenger map: show the viewer's own location locally after browser permission; never make their precise location public.
 - Booking: official outbound ticket link now; partner API only after written authorization.
+
+
+## Free-tier and commercial-use checks
+- Vercel Hobby terms: https://vercel.com/legal/terms — personal/non-commercial use only. Do not assume it is suitable for the eventual commercial platform.
+- Cloudflare Pages limits: https://developers.cloudflare.com/pages/platform/limits/ — Free includes up to 500 builds/month, one concurrent build, 20,000 files/site and 100 custom domains/project. Static asset requests are unlimited according to Pages Functions pricing: https://developers.cloudflare.com/pages/functions/pricing/
+- Cloudflare Workers Free limits: https://developers.cloudflare.com/workers/platform/limits/ — 100,000 requests/day and 10 ms CPU per invocation. Full Next.js SSR compatibility must be benchmarked.
+- Cloudflare currently recommends vinext for new Next.js on Workers, but the docs identify it as beta; the existing project is Next.js 15.5.7. Evaluate OpenNext compatibility or static export before migrating deployment.
+- Free-tier choice must be based on commercial-use terms, not only the $0 price. Supabase Free quotas and pause/backup limitations must also be monitored.
