@@ -16,6 +16,10 @@ This platform is an independent passenger information product. It is not represe
 - `data_sources` + `import_batches`: source provenance, import history, checksums and validation.
 - `tracking_sources`, `train_runs`, `location_observations`, `live_positions`: future live-data pipeline. Observations are append-only evidence; live_positions is a verified, current projection.
 
+## Initial database seed
+
+The foundation migration registers four official source records (the Bangladesh Railway portal, East and West WTT-54 PDFs, and the historical TTMS document). These are source metadata only. No real station, train, route, timetable, fare, or live-position rows have been imported or published yet. WTT-54 is an effective-2025 timetable snapshot and must be reconciled with later notices before operational use.
+
 ## Data quality rules
 1. Never promote an unverified row to public data.
 2. Keep a source reference, fetched/imported time and effective date/version.
