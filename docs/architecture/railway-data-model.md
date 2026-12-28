@@ -11,7 +11,7 @@ This platform is an independent passenger information product. It is not represe
 - `routes` + `route_stations`: ordered track/station sequence, independent of any one train.
 - `train_route_assignments`: time-bounded relationship between a train service and route.
 - `schedule_versions`: immutable timetable publication/version record.
-- `train_schedules` + `schedule_stops`: service calendar and stop-by-stop arrival/departure time. Overnight movement is represented with `day_offset`; weekly operating days use a 7-bit mask (Monday is bit 0 through Sunday bit 6).
+- `train_schedules` + `schedule_stops`: service calendar and stop-by-stop arrival/departure time. Overnight movement is represented with `day_offset`; weekly operating days use a nullable 7-bit mask (Monday is bit 0 through Sunday bit 6) plus an explicit known/unknown status. A blank weekly-off field in a source is not silently interpreted as daily operation.
 - `fare_rules`: origin/destination/class and validity interval, with taxes/fees separated.
 - `data_sources` + `import_batches`: source provenance, import history, checksums and validation.
 - `tracking_sources`, `train_runs`, `location_observations`, `live_positions`: future live-data pipeline. Observations are append-only evidence; live_positions is a verified, current projection.
