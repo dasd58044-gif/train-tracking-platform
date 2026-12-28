@@ -66,3 +66,7 @@ The public tracking API is:
 It returns only fresh public positions permitted by RLS. The target station must be in the train's published schedule. ETA is calculated from remaining rail-chainage divided by verified rolling speed. It is deliberately unavailable when chainage, speed or freshness is missing. The web page refreshes the selected station every 15 seconds.
 
 No passenger GPS is collected by this integration.
+
+## Map display
+
+The passenger tracking page uses MapLibre GL JS with a configurable style URL. The default MVP basemap is OpenFreeMap Liberty; it is a separate tile/style service, not the source of train positions. Map tiles and train telemetry are independent systems. The map includes provider attribution. OpenFreeMap is a practical early basemap, but it does not provide an SLA; keep the style URL configurable and select a contracted provider before relying on it for a high-availability commercial launch.
