@@ -140,6 +140,7 @@ create table if not exists public.schedule_versions (
   id uuid primary key default gen_random_uuid(),
   version_code text not null unique,
   timetable_number text,
+  scope_key text not null default 'national',
   effective_from date not null,
   effective_to date,
   status text not null default 'draft' check (status in ('draft','published','superseded','withdrawn')),
@@ -295,8 +296,8 @@ alter table public.fare_rules
   add constraint fare_rules_publish_provenance_check
   check (not is_published or (source_id is not null and verified_at is not null));
 
-create unique index if not exists schedule_versions_one_current_idx
-  on public.schedule_versions(is_current) where is_current = true;
+create unique index if not exists schedule_versions_one_current_per_scope_idx
+  on public.schedule_versions(scope_key) where is_current = true;
 create index if not exists import_batches_source_fetched_idx on public.import_batches(source_id, fetched_at desc);
 create index if not exists stations_zone_idx on public.stations(zone_id);
 create index if not exists stations_name_en_idx on public.stations using btree (lower(name_en));
