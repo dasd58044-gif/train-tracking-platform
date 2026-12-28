@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Train Search",
+  description: "Search published train services and verified schedules.",
+  robots: { index: false, follow: true },
+};
+
 import Link from "next/link";
 import AdSlot from "@/components/ads/ad-slot";
 import { getPublicAdPlacement } from "@/lib/ads/public";
