@@ -76,10 +76,6 @@ values
   ('br_wtt54_west', 'Bangladesh Railway Working Timetable No. 54 - West Zone', 'government',
    'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-railway/2024/12/59b5aa56840546f1a05b0741b8cca044.pdf',
    'Effective 2025-03-10; historical timetable snapshot, verify later notices.', 'official', true),
-  ('br_fares_east', 'Bangladesh Railway official East Zone fare information', 'government',
-   'https://railway.gov.bd/pages/static-pages/691997c0933eb65569dde2f3', 'Fare page requires latest revision check before import.', 'official', true),
-  ('br_fares_west', 'Bangladesh Railway official West Zone fare information', 'government',
-   'https://railway.gov.bd/pages/static-pages/691997c1933eb65569dde2f4', 'Fare page requires latest revision check before import.', 'official', true),
   ('br_ttms_historical', 'Bangladesh Railway historical TTMS information document', 'government',
    'https://railway.gov.bd/sites/default/files/files/railway.portal.gov.bd/page/234e838d_1b7e_4290_b5a7_e38abe133def/TTMS01.pdf',
    'Historical system description only; not a current public API or third-party access grant.', 'official', false)
@@ -460,11 +456,6 @@ create policy "Public can read stops for published schedules"
 
 -- No client-side INSERT/UPDATE/DELETE policies are intentionally created.
 
-/*REMOVE_DUPLICATE*/
-    )
-    and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
-  );
-
 create policy "Public can read current published fares"
   on public.fare_rules for select to anon, authenticated
   using (
@@ -502,5 +493,3 @@ create policy "Public can read verified fresh public train positions"
         and ds.authority_level in ('official','authorized_partner')
     )
   );
-
--- No client-side INSERT/UPDATE/DELETE policies are intentionally created.
