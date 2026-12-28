@@ -15,6 +15,20 @@ create table if not exists public.railway_zones (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.data_sources (
+  id uuid primary key default gen_random_uuid(),
+  source_key text not null unique,
+  source_name text not null,
+  source_type text not null check (source_type in ('government','operator','open_data','community','internal')),
+  source_url text,
+  licence_notes text,
+  authority_level text not null default 'unverified'
+    check (authority_level in ('official','authorized_partner','open_data','community','unverified')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 alter table public.stations
   add column if not exists zone_id uuid references public.railway_zones(id) on delete restrict,
   add column if not exists division text,
@@ -44,20 +58,6 @@ alter table public.trains
   add column if not exists source_reference text,
   add column if not exists verified_at timestamptz,
   add column if not exists updated_at timestamptz not null default now();
-
-create table if not exists public.data_sources (
-  id uuid primary key default gen_random_uuid(),
-  source_key text not null unique,
-  source_name text not null,
-  source_type text not null check (source_type in ('government','operator','open_data','community','internal')),
-  source_url text,
-  licence_notes text,
-  authority_level text not null default 'unverified'
-    check (authority_level in ('official','authorized_partner','open_data','community','unverified')),
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
 
 alter table public.railway_zones
   add constraint railway_zones_source_id_fkey
