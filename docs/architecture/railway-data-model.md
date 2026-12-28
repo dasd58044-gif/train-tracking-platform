@@ -27,13 +27,15 @@ This platform is an independent passenger information product. It is not represe
 
 ## Mapping
 - MapLibre GL JS is the rendering layer.
-- OpenStreetMap-derived vector/raster tiles may be used only with a provider whose licence, attribution and commercial-use terms match the product. The public OSM standard tile service is best-effort and has no SLA; it is not an unlimited production tile backend.
+- MapLibre GL JS is the open-source renderer. OpenFreeMap is the preferred initial OSM-derived tile candidate: its published FAQ says commercial use is allowed and its public instance has no request cap, but it has no SLA or personalized support. Keep the tile/style URL configurable and provide a provider fallback.
+- Do not use the public OpenStreetMap standard tile endpoint as an unlimited production backend. Its capacity is limited and best-effort; follow its caching and attribution policy.
+- OSM data is ODbL open data, including commercial use, with visible attribution and share-alike obligations for derived databases. Keep licensing notes with imported datasets.
 - Use a provider adapter/configuration so tile hosts can be changed without rewriting map components.
-- Satellite imagery is a separate licensed imagery layer (not supplied by OpenStreetMap). Add it only after choosing a provider whose imagery licence permits the app's use.
+- Satellite imagery is a separate licensed imagery layer (not supplied by OpenStreetMap). Do not assume free satellite tiles can be reused commercially: Esri's general website/service terms restrict external commercial reuse unless separately authorized. Add imagery only after confirming the exact provider's current licence and terms.
 - Station coordinates and route geometry must have source and confidence metadata. Where route geometry is incomplete, show a dashed/approximate line or no line rather than inventing track geometry.
 
 ## Live train and passenger map
-- Official TTMS / operator data is preferred, subject to written permission and a documented integration contract.
+- Official TTMS / operator data is preferred, subject to written permission and a documented integration contract. Bangladesh Railway's historical TTMS document describes GPS/GPRS tracking and the 16318 SMS information service, but it is not a current public API specification or third-party data permission.
 - Do not scrape a private app, infer train positions from timetables, or present interpolated coordinates as GPS.
 - If no official feed is available, an opt-in passenger-reported signal may be evaluated later, but it must be labelled community-reported, aggregated, rate-limited, abuse-resistant and privacy-preserving. It must not expose passenger identity or exact personal location.
 - Passenger device location is used only after explicit consent, for the selected trip and a short retention window. Users can stop sharing at any time; no background tracking by default.
@@ -51,3 +53,11 @@ This platform is an independent passenger information product. It is not represe
 ## Ticketing boundary
 - Until Bangladesh Railway authorizes an API/partner flow, show official ticket purchase as an outbound link only.
 - Do not collect passenger payment or booking data, claim seat availability, or issue tickets without a written integration agreement and an approved payment/booking flow.
+
+
+## Free-tier deployment policy
+- Vercel Hobby is limited by Vercel's terms to personal or non-commercial use. Do not use it for the commercial service once the platform is operated as a business.
+- MapTiler Cloud Free is for testing/prototyping and non-commercial use; do not use it as the production map source for a commercial product.
+- Candidate zero-cost commercial-capable path: static Next.js export on Cloudflare Pages Free plus Supabase Free, after verifying the static-export compatibility of each feature. Cloudflare Workers Free can host future API routes but has a 100,000 requests/day and 10 ms CPU limit, so benchmark before moving SSR or realtime workloads there.
+- Keep a deployment adapter boundary and avoid binding core domain logic to Vercel-only features.
+- Free tiers have no contractual uptime guarantee; document that limitation and upgrade only when measured traffic, reliability or compliance needs justify it.
