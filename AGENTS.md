@@ -5,12 +5,13 @@ Build a reliable train-information and tracking platform. The first release is a
 
 ## Architecture
 - Frontend: Next.js with TypeScript.
-- Backend: Laravel REST API.
+- Backend (initial production architecture): Next.js App Router as a modular monolith using Route Handlers, Server Actions, and a server-only Data Access Layer. Supabase Auth + PostgreSQL are the managed identity/database services.
+- Do not add Laravel for the initial release. Keep domain modules and API contracts framework-independent so a dedicated Laravel/service backend can be extracted later if measurable workload or operational requirements justify it.
 - Database: PostgreSQL; use PostGIS only where geospatial queries require it.
-- Cache and queues: Redis.
+- Cache and background jobs: begin with Supabase/Postgres-backed mechanisms or a managed queue only when needed; do not run long jobs inside request handlers. Add Redis/worker infrastructure only when workload requires it.
 - Maps: MapLibre with a tile provider whose terms permit the intended use.
 - API prefix: /api/v1.
-- Keep frontend and backend independently testable.
+- Keep frontend, domain services, data-access layer, and API contracts independently testable even while deployed as one Next.js application.
 
 ## Non-negotiable data integrity
 - Never invent train schedules, station facts, service status, or live train coordinates.
