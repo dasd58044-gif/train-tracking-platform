@@ -35,6 +35,7 @@ type ScheduleStopRow = {
   stop_sequence: number;
   arrival_time: string | null;
   departure_time: string | null;
+  halt_minutes: number | null;
   day_offset: number;
   stations: { id: string; name_en: string; name_bn: string; latitude: number | null; longitude: number | null };
 };
@@ -95,7 +96,7 @@ export async function GET(request: NextRequest) {
 
   const [stopsResult, routeStationsResult] = await Promise.all([
     supabase.from("schedule_stops")
-      .select("train_schedule_id,station_id,stop_sequence,arrival_time,departure_time,day_offset,stations!inner(id,name_en,name_bn,latitude,longitude)")
+      .select("train_schedule_id,station_id,stop_sequence,arrival_time,departure_time,halt_minutes,day_offset,stations!inner(id,name_en,name_bn,latitude,longitude)")
       .in("train_schedule_id", scheduleIds)
       .eq("is_published", true)
       .order("stop_sequence", { ascending: true }),
@@ -149,8 +150,13 @@ export async function GET(request: NextRequest) {
     const rollingSpeed = position.rolling_speed_kmh === null
       ? null
       : Number(position.rolling_speed_kmh);
+    const scheduledDwellMinutes = progressKm !== null && targetKm !== null
+      ? scheduleStops
+          .filter((stop) => stop.routeKm !== null && stop.routeKm > progressKm && stop.routeKm < targetKm)
+          .reduce((total, stop) => total + (stop.halt_minutes ?? 0), 0)
+      : 0;
     const etaMinutes = isAhead
-      ? calculateRailEtaMinutes(progressKm, targetKm, rollingSpeed)
+      ? calculateRailEtaMinutes(progressKm, targetKm, rollingSpeed, scheduledDwellMinutes)
       : null;
     const observedMs = new Date(position.observed_at).getTime();
     const ageMinutes = Math.max(0, Math.round((now - observedMs) / 60000));
@@ -192,7 +198,7 @@ export async function GET(request: NextRequest) {
       etaMinutes,
       estimatedArrivalAt: etaMinutes === null ? null : new Date(now + etaMinutes * 60000).toISOString(),
       etaStatus: etaMinutes === null ? "unavailable" : "estimated",
-      etaMethod: etaMinutes === null ? null : "verified_rail_chainage_and_rolling_speed",
+      etaMethod: etaMinutes === null ? null : "verified_rail_chainage_rolling_speed_and_scheduled_halts",
     }];
   });
 
