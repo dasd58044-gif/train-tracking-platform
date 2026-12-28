@@ -146,6 +146,8 @@ as $function$
 declare
   new_role_id uuid;
 begin
+  perform pg_catalog.pg_advisory_xact_lock(20261229, 20000);
+
   if p_actor_id is null or p_user_id is null or p_actor_id = p_user_id then
     raise exception 'Invalid actor or target user' using errcode = '22023';
   end if;
@@ -191,6 +193,8 @@ declare
   target public.user_roles%rowtype;
   active_super_admins integer;
 begin
+  perform pg_catalog.pg_advisory_xact_lock(20261229, 20000);
+
   if p_actor_id is null or p_role_id is null then
     raise exception 'Invalid actor or role id' using errcode = '22023';
   end if;
@@ -294,7 +298,8 @@ begin
     into source_is_authorized, source_is_active, source_permission_reference, source_authority, source_data_is_active
   from public.tracking_sources ts
   join public.data_sources ds on ds.id = ts.source_id
-  where ts.id = p_tracking_source_id;
+  where ts.id = p_tracking_source_id
+  for share of ts, ds;
 
   if not found
      or source_is_authorized is not true
@@ -315,7 +320,9 @@ begin
   where tr.id = p_train_run_id
     and ts.is_published = true
     and sv.status = 'published'
-    and t.is_published = true;
+    and t.is_published = true
+  for update of tr
+  for share of ts, sv, t;
 
   if not found or run_is_published is not true
      or run_status in ('cancelled', 'completed') then
@@ -383,7 +390,7 @@ begin
     verification_state, external_event_id
   ) values (
     p_train_run_id, p_tracking_source_id, p_latitude, p_longitude, p_accuracy_m,
-    p_speed_kmh, p_track_progress_km, p_observed_at, p_confidence,
+    p_speed_kmh, effective_progress_km, p_observed_at, p_confidence,
     'verified', p_external_event_id
   )
   on conflict (tracking_source_id, external_event_id) do nothing
