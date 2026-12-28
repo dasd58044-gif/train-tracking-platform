@@ -1,4 +1,6 @@
 import Link from "next/link";
+import AdSlot from "@/components/ads/ad-slot";
+import { getPublicAdPlacement } from "@/lib/ads/public";
 import { getPublicSupabase } from "@/lib/supabase/server-public";
 
 export const dynamic = "force-dynamic";
