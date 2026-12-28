@@ -64,6 +64,34 @@ alter table public.railway_zones
   add constraint railway_zones_source_id_fkey
   foreign key (source_id) references public.data_sources(id) on delete restrict;
 
+-- Seed official source metadata only; this does not imply the linked timetable is current.
+insert into public.data_sources
+  (source_key, source_name, source_type, source_url, licence_notes, authority_level, is_active)
+values
+  ('br_portal', 'Bangladesh Railway official portal', 'government',
+   'https://railway.gov.bd/', 'Official public information portal; verify notices before use.', 'official', true),
+  ('br_wtt54_east', 'Bangladesh Railway Working Timetable No. 54 - East Zone', 'government',
+   'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-railway/2024/12/667d364484f84ac7b06d7e8e8804b2c9.pdf',
+   'Effective 2025-03-10; historical timetable snapshot, verify later notices.', 'official', true),
+  ('br_wtt54_west', 'Bangladesh Railway Working Timetable No. 54 - West Zone', 'government',
+   'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-railway/2024/12/59b5aa56840546f1a05b0741b8cca044.pdf',
+   'Effective 2025-03-10; historical timetable snapshot, verify later notices.', 'official', true),
+  ('br_fares_east', 'Bangladesh Railway official East Zone fare information', 'government',
+   'https://railway.gov.bd/pages/static-pages/691997c0933eb65569dde2f3', 'Fare page requires latest revision check before import.', 'official', true),
+  ('br_fares_west', 'Bangladesh Railway official West Zone fare information', 'government',
+   'https://railway.gov.bd/pages/static-pages/691997c1933eb65569dde2f4', 'Fare page requires latest revision check before import.', 'official', true),
+  ('br_ttms_historical', 'Bangladesh Railway historical TTMS information document', 'government',
+   'https://railway.gov.bd/sites/default/files/files/railway.portal.gov.bd/page/234e838d_1b7e_4290_b5a7_e38abe133def/TTMS01.pdf',
+   'Historical system description only; not a current public API or third-party access grant.', 'official', false)
+on conflict (source_key) do update set
+  source_name = excluded.source_name,
+  source_type = excluded.source_type,
+  source_url = excluded.source_url,
+  licence_notes = excluded.licence_notes,
+  authority_level = excluded.authority_level,
+  is_active = excluded.is_active,
+  updated_at = now();
+
 create table if not exists public.import_batches (
   id uuid primary key default gen_random_uuid(),
   source_id uuid not null references public.data_sources(id) on delete restrict,
@@ -118,8 +146,11 @@ create table if not exists public.route_stations (
   distance_from_origin_km numeric(8,2) check (distance_from_origin_km is null or distance_from_origin_km >= 0),
   is_passenger_stop boolean not null default true,
   source_id uuid not null references public.data_sources(id) on delete restrict,
+  is_published boolean not null default false,
+  verified_at timestamptz,
   created_at timestamptz not null default now(),
   unique (route_id, sequence_no),
+  check (not is_published or verified_at is not null),
   unique (route_id, station_id)
 );
 
@@ -131,7 +162,10 @@ create table if not exists public.train_route_assignments (
   effective_from date not null,
   effective_to date,
   source_id uuid not null references public.data_sources(id) on delete restrict,
+  is_published boolean not null default false,
+  verified_at timestamptz,
   created_at timestamptz not null default now(),
+  check (not is_published or verified_at is not null),
   check (effective_to is null or effective_to >= effective_from),
   unique (train_id, route_id, effective_from)
 );
@@ -186,8 +220,11 @@ create table if not exists public.schedule_stops (
   stop_type text not null default 'scheduled'
     check (stop_type in ('origin','destination','scheduled','pass_through')),
   source_id uuid not null references public.data_sources(id) on delete restrict,
+  is_published boolean not null default false,
+  verified_at timestamptz,
   created_at timestamptz not null default now(),
   unique (train_schedule_id, stop_sequence),
+  check (not is_published or verified_at is not null),
   unique (train_schedule_id, station_id),
   check (arrival_time is not null or departure_time is not null)
 );
@@ -383,14 +420,16 @@ create policy "Public can read published routes"
 create policy "Public can read stops on published routes"
   on public.route_stations for select to anon, authenticated
   using (
-    exists (select 1 from public.routes r where r.id = route_id and r.is_published = true)
+    is_published = true and verified_at is not null
+    and exists (select 1 from public.routes r where r.id = route_id and r.is_published = true)
     and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
   );
 
 create policy "Public can read published train route assignments"
   on public.train_route_assignments for select to anon, authenticated
   using (
-    exists (select 1 from public.trains t where t.id = train_id and (t.is_demo = true or t.is_published = true))
+    is_published = true and verified_at is not null
+    and exists (select 1 from public.trains t where t.id = train_id and (t.is_demo = true or t.is_published = true))
     and exists (select 1 from public.routes r where r.id = route_id and r.is_published = true)
   );
 
@@ -414,6 +453,14 @@ create policy "Public can read stops for published schedules"
       select 1 from public.train_schedules ts
       join public.schedule_versions sv on sv.id = ts.schedule_version_id
       where ts.id = train_schedule_id and ts.is_published = true and sv.status = 'published'
+    )
+    and is_published = true and verified_at is not null
+    and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
+  );
+
+-- No client-side INSERT/UPDATE/DELETE policies are intentionally created.
+
+/*REMOVE_DUPLICATE*/
     )
     and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
   );
@@ -442,6 +489,18 @@ create policy "Public can read verified fresh public train positions"
     and is_verified = true
     and observed_at >= now() - interval '10 minutes'
     and exists (select 1 from public.train_runs tr where tr.id = train_run_id and tr.is_published = true)
+    and exists (
+      select 1
+      from public.location_observations lo
+      join public.tracking_sources ts on ts.id = lo.tracking_source_id
+      join public.data_sources ds on ds.id = ts.source_id
+      where lo.id = location_observation_id
+        and lo.train_run_id = live_positions.train_run_id
+        and lo.verification_state = 'verified'
+        and ts.is_authorized = true
+        and ts.is_active = true
+        and ds.authority_level in ('official','authorized_partner')
+    )
   );
 
 -- No client-side INSERT/UPDATE/DELETE policies are intentionally created.
