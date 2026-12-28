@@ -5,15 +5,13 @@ import { createSupabasePublicServerClient } from "@/lib/supabase/public-server";
 export type PublicAdPlacement = {
   id: string;
   placement_key: string;
-  provider: "adsense" | "custom";
+  provider: "custom";
   label: string;
-  adsense_client: string | null;
-  adsense_slot: string | null;
   custom_title: string | null;
   custom_description: string | null;
-  custom_image_url: string | null;
-  custom_target_url: string | null;
-  custom_alt_text: string | null;
+  custom_image_url: string;
+  custom_target_url: string;
+  custom_alt_text: string;
 };
 
 export async function getPublicAdPlacement(placementKey: string): Promise<PublicAdPlacement | null> {
@@ -22,7 +20,7 @@ export async function getPublicAdPlacement(placementKey: string): Promise<Public
 
   const { data, error } = await supabase
     .from("ad_placements")
-    .select("id,placement_key,provider,label,adsense_client,adsense_slot,custom_title,custom_description,custom_image_url,custom_target_url,custom_alt_text")
+    .select("id,placement_key,provider,label,custom_title,custom_description,custom_image_url,custom_target_url,custom_alt_text")
     .eq("placement_key", placementKey)
     .eq("is_enabled", true)
     .maybeSingle();
