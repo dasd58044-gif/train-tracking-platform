@@ -271,11 +271,13 @@ declare
   source_is_active boolean;
   source_permission_reference text;
   source_authority text;
+  source_data_is_active boolean;
   run_schedule_id uuid;
   run_is_published boolean;
   run_status text;
-  route_id uuid;
+  v_route_id uuid;
   previous_progress numeric;
+  effective_progress_km numeric;
   previous_observed_at timestamptz;
   calculated_rolling_speed numeric;
   observation_id uuid;
@@ -288,8 +290,8 @@ begin
     raise exception 'Invalid tracking event' using errcode = '22023';
   end if;
 
-  select ts.is_authorized, ts.is_active, ts.permission_reference, ds.authority_level
-    into source_is_authorized, source_is_active, source_permission_reference, source_authority
+  select ts.is_authorized, ts.is_active, ts.permission_reference, ds.authority_level, ds.is_active
+    into source_is_authorized, source_is_active, source_permission_reference, source_authority, source_data_is_active
   from public.tracking_sources ts
   join public.data_sources ds on ds.id = ts.source_id
   where ts.id = p_tracking_source_id;
@@ -297,14 +299,15 @@ begin
   if not found
      or source_is_authorized is not true
      or source_is_active is not true
-     or pg_catalog.nullif(pg_catalog.btrim(source_permission_reference), '') is null
+     or source_data_is_active is not true
+     or nullif(pg_catalog.btrim(source_permission_reference), '') is null
      or source_authority not in ('official', 'authorized_partner') then
     raise exception 'Tracking source is not authorized for public ingestion'
       using errcode = '42501';
   end if;
 
   select tr.train_schedule_id, tr.is_published, tr.run_status, ts.route_id
-    into run_schedule_id, run_is_published, run_status, route_id
+    into run_schedule_id, run_is_published, run_status, v_route_id
   from public.train_runs tr
   join public.train_schedules ts on ts.id = tr.train_schedule_id
   join public.schedule_versions sv on sv.id = ts.schedule_version_id
@@ -320,6 +323,12 @@ begin
       using errcode = '42501';
   end if;
 
+  if p_observed_at < pg_catalog.now() - interval '10 minutes'
+     or p_observed_at > pg_catalog.now() + interval '2 minutes' then
+    raise exception 'Tracking event is outside the live freshness window'
+      using errcode = '22023';
+  end if;
+
   if p_track_progress_km < 0
      or p_latitude < -90 or p_latitude > 90
      or p_longitude < -180 or p_longitude > 180
@@ -332,13 +341,15 @@ begin
 
   if not exists (
     select 1 from public.route_stations rs
-    where rs.route_id = route_id
+    where rs.route_id = v_route_id
       and rs.is_published = true
       and rs.distance_from_origin_km >= p_track_progress_km
   ) then
     raise exception 'Rail chainage is outside the published route range'
       using errcode = '22023';
   end if;
+
+  effective_progress_km := p_track_progress_km;
 
   select lo.track_progress_km, lo.observed_at
     into previous_progress, previous_observed_at
@@ -352,6 +363,9 @@ begin
   limit 1;
 
   if found then
+    if p_track_progress_km < previous_progress then
+      effective_progress_km := null;
+    end if;
     if p_track_progress_km >= previous_progress
        and p_observed_at - previous_observed_at between interval '1 minute' and interval '15 minutes' then
       calculated_rolling_speed :=
@@ -385,7 +399,7 @@ begin
     received_at, confidence, is_verified, visibility
   ) values (
     p_train_run_id, observation_id, p_latitude, p_longitude,
-    p_speed_kmh, p_track_progress_km, calculated_rolling_speed, p_observed_at,
+    p_speed_kmh, effective_progress_km, calculated_rolling_speed, p_observed_at,
     pg_catalog.now(), p_confidence, true, 'public'
   )
   on conflict (train_run_id) do update set
