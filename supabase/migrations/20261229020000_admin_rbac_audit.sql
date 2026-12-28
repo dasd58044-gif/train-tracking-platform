@@ -440,3 +440,52 @@ revoke all on function public.ingest_verified_train_position(
 grant execute on function public.ingest_verified_train_position(
   uuid, uuid, text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric
 ) to service_role;
+
+
+-- The public live_positions policy must not require direct client SELECT grants
+-- on private source metadata or raw GPS observations. This private SECURITY
+-- DEFINER predicate returns only a boolean and is used solely by the RLS policy.
+create schema if not exists private;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.is_authorized_public_train_position(
+  p_train_run_id uuid,
+  p_location_observation_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.location_observations lo
+    join public.tracking_sources ts on ts.id = lo.tracking_source_id
+    join public.data_sources ds on ds.id = ts.source_id
+    where lo.id = p_location_observation_id
+      and lo.train_run_id = p_train_run_id
+      and lo.verification_state = 'verified'
+      and ts.is_authorized = true
+      and ts.is_active = true
+      and ds.is_active = true
+      and ds.authority_level in ('official', 'authorized_partner')
+  );
+$function$;
+
+revoke all on function private.is_authorized_public_train_position(uuid, uuid) from public;
+grant execute on function private.is_authorized_public_train_position(uuid, uuid) to anon, authenticated;
+
+drop policy if exists "Public can read verified fresh public train positions" on public.live_positions;
+create policy "Public can read verified fresh public train positions"
+  on public.live_positions for select to anon, authenticated
+  using (
+    visibility = 'public'
+    and is_verified = true
+    and observed_at >= now() - interval '10 minutes'
+    and exists (
+      select 1 from public.train_runs tr
+      where tr.id = train_run_id and tr.is_published = true
+    )
+    and private.is_authorized_public_train_position(train_run_id, location_observation_id)
+  );
