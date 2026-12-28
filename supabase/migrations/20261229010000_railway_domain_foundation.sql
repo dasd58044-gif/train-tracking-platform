@@ -159,8 +159,8 @@ create table if not exists public.train_schedules (
   train_id uuid not null references public.trains(id) on delete restrict,
   route_id uuid not null references public.routes(id) on delete restrict,
   schedule_version_id uuid not null references public.schedule_versions(id) on delete restrict,
-  operating_days smallint not null check (operating_days between 1 and 127),
-  weekly_off_day smallint check (weekly_off_day is null or weekly_off_day between 0 and 6),
+  operating_days smallint check (operating_days is null or operating_days between 1 and 127),
+  operating_days_status text not null default 'unknown' check (operating_days_status in ('known','unknown')),
   departure_time time,
   arrival_time time,
   is_published boolean not null default false,
@@ -170,7 +170,8 @@ create table if not exists public.train_schedules (
   verified_at timestamptz,
   created_at timestamptz not null default now(),
   check (effective_to is null or effective_to >= effective_from),
-  check (not is_published or (source_id is not null and verified_at is not null))
+  check ((operating_days_status = 'known' and operating_days is not null) or (operating_days_status = 'unknown' and operating_days is null)),
+  check (not is_published or (source_id is not null and verified_at is not null and operating_days_status = 'known'))
 );
 
 create table if not exists public.schedule_stops (
