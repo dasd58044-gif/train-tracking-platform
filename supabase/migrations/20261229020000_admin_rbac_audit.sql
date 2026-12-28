@@ -244,3 +244,178 @@ revoke all on function public.admin_grant_role(uuid, uuid, text, text) from publ
 revoke all on function public.admin_revoke_role(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.admin_grant_role(uuid, uuid, text, text) to service_role;
 grant execute on function public.admin_revoke_role(uuid, uuid) to service_role;
+
+
+-- Authorized live-position ingestion. This function verifies the source and run,
+-- records provenance, derives rolling speed from map-matched rail chainage, and
+-- atomically advances the public current-position row.
+create or replace function public.ingest_verified_train_position(
+  p_tracking_source_id uuid,
+  p_train_run_id uuid,
+  p_external_event_id text,
+  p_latitude numeric,
+  p_longitude numeric,
+  p_accuracy_m numeric,
+  p_speed_kmh numeric,
+  p_track_progress_km numeric,
+  p_observed_at timestamptz,
+  p_confidence numeric
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  source_is_authorized boolean;
+  source_is_active boolean;
+  source_permission_reference text;
+  source_authority text;
+  run_schedule_id uuid;
+  run_is_published boolean;
+  run_status text;
+  route_id uuid;
+  previous_progress numeric;
+  previous_observed_at timestamptz;
+  calculated_rolling_speed numeric;
+  observation_id uuid;
+  position_row_count integer;
+begin
+  if p_tracking_source_id is null or p_train_run_id is null
+     or p_external_event_id is null or pg_catalog.length(p_external_event_id) < 1
+     or pg_catalog.length(p_external_event_id) > 200
+     or p_observed_at is null or p_track_progress_km is null then
+    raise exception 'Invalid tracking event' using errcode = '22023';
+  end if;
+
+  select ts.is_authorized, ts.is_active, ts.permission_reference, ds.authority_level
+    into source_is_authorized, source_is_active, source_permission_reference, source_authority
+  from public.tracking_sources ts
+  join public.data_sources ds on ds.id = ts.source_id
+  where ts.id = p_tracking_source_id;
+
+  if not found
+     or source_is_authorized is not true
+     or source_is_active is not true
+     or pg_catalog.nullif(pg_catalog.btrim(source_permission_reference), '') is null
+     or source_authority not in ('official', 'authorized_partner') then
+    raise exception 'Tracking source is not authorized for public ingestion'
+      using errcode = '42501';
+  end if;
+
+  select tr.train_schedule_id, tr.is_published, tr.run_status, ts.route_id
+    into run_schedule_id, run_is_published, run_status, route_id
+  from public.train_runs tr
+  join public.train_schedules ts on ts.id = tr.train_schedule_id
+  join public.schedule_versions sv on sv.id = ts.schedule_version_id
+  join public.trains t on t.id = tr.train_id
+  where tr.id = p_train_run_id
+    and ts.is_published = true
+    and sv.status = 'published'
+    and t.is_published = true;
+
+  if not found or run_is_published is not true
+     or run_status in ('cancelled', 'completed') then
+    raise exception 'Train run is not published and active'
+      using errcode = '42501';
+  end if;
+
+  if p_track_progress_km < 0
+     or p_latitude < -90 or p_latitude > 90
+     or p_longitude < -180 or p_longitude > 180
+     or (p_accuracy_m is not null and p_accuracy_m < 0)
+     or (p_speed_kmh is not null and (p_speed_kmh < 0 or p_speed_kmh > 180))
+     or (p_confidence is not null and (p_confidence < 0 or p_confidence > 1)) then
+    raise exception 'Tracking event contains out-of-range values'
+      using errcode = '22023';
+  end if;
+
+  if not exists (
+    select 1 from public.route_stations rs
+    where rs.route_id = route_id
+      and rs.is_published = true
+      and rs.distance_from_origin_km >= p_track_progress_km
+  ) then
+    raise exception 'Rail chainage is outside the published route range'
+      using errcode = '22023';
+  end if;
+
+  select lo.track_progress_km, lo.observed_at
+    into previous_progress, previous_observed_at
+  from public.location_observations lo
+  where lo.train_run_id = p_train_run_id
+    and lo.tracking_source_id = p_tracking_source_id
+    and lo.verification_state = 'verified'
+    and lo.track_progress_km is not null
+    and lo.observed_at < p_observed_at
+  order by lo.observed_at desc
+  limit 1;
+
+  if found then
+    if p_track_progress_km >= previous_progress
+       and p_observed_at - previous_observed_at between interval '1 minute' and interval '15 minutes' then
+      calculated_rolling_speed :=
+        ((p_track_progress_km - previous_progress) /
+          extract(epoch from (p_observed_at - previous_observed_at))) * 3600;
+      if calculated_rolling_speed > 180 then
+        calculated_rolling_speed := null;
+      end if;
+    end if;
+  end if;
+
+  insert into public.location_observations (
+    train_run_id, tracking_source_id, latitude, longitude, accuracy_m,
+    speed_kmh, track_progress_km, observed_at, confidence,
+    verification_state, external_event_id
+  ) values (
+    p_train_run_id, p_tracking_source_id, p_latitude, p_longitude, p_accuracy_m,
+    p_speed_kmh, p_track_progress_km, p_observed_at, p_confidence,
+    'verified', p_external_event_id
+  )
+  on conflict (tracking_source_id, external_event_id) do nothing
+  returning id into observation_id;
+
+  if observation_id is null then
+    raise exception 'Duplicate tracking event' using errcode = '23505';
+  end if;
+
+  insert into public.live_positions (
+    train_run_id, location_observation_id, latitude, longitude,
+    speed_kmh, track_progress_km, rolling_speed_kmh, observed_at,
+    received_at, confidence, is_verified, visibility
+  ) values (
+    p_train_run_id, observation_id, p_latitude, p_longitude,
+    p_speed_kmh, p_track_progress_km, calculated_rolling_speed, p_observed_at,
+    pg_catalog.now(), p_confidence, true, 'public'
+  )
+  on conflict (train_run_id) do update set
+    location_observation_id = excluded.location_observation_id,
+    latitude = excluded.latitude,
+    longitude = excluded.longitude,
+    speed_kmh = excluded.speed_kmh,
+    track_progress_km = excluded.track_progress_km,
+    rolling_speed_kmh = excluded.rolling_speed_kmh,
+    observed_at = excluded.observed_at,
+    received_at = excluded.received_at,
+    confidence = excluded.confidence,
+    is_verified = true,
+    visibility = 'public',
+    updated_at = pg_catalog.now()
+  where public.live_positions.observed_at < excluded.observed_at;
+
+  get diagnostics position_row_count = row_count;
+
+  return pg_catalog.jsonb_build_object(
+    'observation_id', observation_id,
+    'live_position_updated', position_row_count = 1,
+    'rolling_speed_kmh', calculated_rolling_speed
+  );
+end;
+$function$;
+
+revoke all on function public.ingest_verified_train_position(
+  uuid, uuid, text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric
+) from public, anon, authenticated;
+grant execute on function public.ingest_verified_train_position(
+  uuid, uuid, text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric
+) to service_role;
