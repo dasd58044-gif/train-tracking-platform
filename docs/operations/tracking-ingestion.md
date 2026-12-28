@@ -63,7 +63,7 @@ The public tracking API is:
 
 `GET /api/v1/tracking/trains?stationId=<published-station-uuid>`
 
-It returns only fresh public positions permitted by RLS. The target station must be in the train's published schedule. ETA is calculated from remaining rail-chainage divided by verified rolling speed. It is deliberately unavailable when chainage, speed or freshness is missing. The web page refreshes the selected station every 15 seconds.
+It returns only fresh public positions permitted by RLS. The target station must be in the train's published schedule. Each directional train service must use a route whose chainage starts at that service's origin; inbound and outbound directions must not share reversed chainage. ETA is calculated from remaining rail-chainage divided by verified rolling speed, plus known scheduled halts before the target station. It is deliberately unavailable when chainage, speed or freshness is missing. The web page refreshes the selected station every 15 seconds.
 
 No passenger GPS is collected by this integration.
 
