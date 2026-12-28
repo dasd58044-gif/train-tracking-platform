@@ -1,19 +1,21 @@
+import TrackingClient from "@/components/tracking/tracking-client";
+
+export const dynamic = "force-dynamic";
+
 export default function TrackingPage() {
   return (
     <section className="inner-page container">
-      <span className="section-kicker">লাইভ ট্র্যাকিং</span>
-      <h1>ট্রেনের অবস্থান জানুন</h1>
-      <p className="inner-lead">নির্ভরযোগ্য উৎস থেকে অবস্থানের তথ্য পাওয়া গেলে উৎস ও সর্বশেষ আপডেটের সময়সহ দেখানো হবে।</p>
-      <div className="tracking-panel">
-        <div className="tracking-pulse" />
-        <div>
-          <span className="tracking-label">ট্র্যাকিং সিস্টেম</span>
-          <h2>ডেটা উৎস সংযুক্তির অপেক্ষায়</h2>
-          <p>এই মুহূর্তে কোনো যাচাইকৃত লাইভ ট্রেন লোকেশন ফিড সংযুক্ত নেই। তাই অনুমানভিত্তিক অবস্থান দেখানো হচ্ছে না।</p>
-        </div>
-        <span className="status-pill">এখনো চালু হয়নি</span>
+      <span className="section-kicker">LIVE TRAIN TRACKING</span>
+      <h1>স্টেশন অনুযায়ী ট্রেনের অবস্থান</h1>
+      <p className="inner-lead">
+        সান্তাহার বা নাটোরের মতো স্টেশন নির্বাচন করে কোন ট্রেন আসছে, সর্বশেষ অবস্থান এবং সম্ভব হলে আনুমানিক পৌঁছানোর সময় দেখুন।
+      </p>
+      <div style={{ marginTop: 28 }}>
+        <TrackingClient />
       </div>
-      <p className="privacy-note">যাত্রীর ব্যক্তিগত অবস্থান বা পরিচয় অনুমতি ছাড়া প্রকাশ করা হবে না।</p>
+      <p className="privacy-note">
+        বর্তমানে কোনো অনুমোদিত GPS/TTMS feed সংযুক্ত না থাকলে এখানে লাইভ ট্রেন দেখাবে না। বাস্তব অবস্থান ও ETA প্রকাশের আগে উৎস যাচাই এবং রেলপথে map-matched distance প্রয়োজন।
+      </p>
     </section>
   );
 }
