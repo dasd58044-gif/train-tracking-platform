@@ -7,7 +7,7 @@ type SearchParams = Promise<{ q?: string }>;
 export default async function StationsPage({ searchParams }: { searchParams: SearchParams }) {
   const { q = "" } = await searchParams;
   // Restrict search input to letters, numbers, spaces and hyphens before building PostgREST filters.
-  const query = q.replace(/[^\\p{L}\\p{N}\\s-]/gu, "").trim().slice(0, 80);
+  const query = q.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().slice(0, 80);
   const supabase = getPublicSupabase();
   let stations: { id: string; station_code: string; name_en: string; name_bn: string; city: string | null }[] = [];
   let status: "connected" | "not-configured" | "query-error" = "not-configured";
