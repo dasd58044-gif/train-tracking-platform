@@ -183,6 +183,8 @@ export async function GET(request: NextRequest) {
         stationId: target.station_id,
         nameEn: target.stations.name_en,
         nameBn: target.stations.name_bn,
+        latitude: target.stations.latitude,
+        longitude: target.stations.longitude,
         scheduledArrival: target.arrival_time,
         dayOffset: target.day_offset,
         remainingRailKm: remainingKm,
