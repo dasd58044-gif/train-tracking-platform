@@ -54,6 +54,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "invalid_tracking_payload" }, { status: 400 });
+  }
+
   const payload = body as {
     tracking_source_id?: unknown;
     train_run_id?: unknown;
