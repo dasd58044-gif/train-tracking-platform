@@ -29,7 +29,8 @@ alter table public.stations
   add column if not exists is_published boolean not null default false,
   add column if not exists source_reference text,
   add column if not exists verified_at timestamptz,
-  add column if not exists updated_at timestamptz not null default now();
+  add column if not exists updated_at timestamptz not null default now(),
+  add column if not exists source_id uuid references public.data_sources(id) on delete restrict;
 
 alter table public.trains
   add column if not exists train_type text not null default 'unknown'
@@ -61,12 +62,6 @@ create table if not exists public.data_sources (
 alter table public.railway_zones
   add constraint railway_zones_source_id_fkey
   foreign key (source_id) references public.data_sources(id) on delete restrict;
-
-alter table public.stations
-  add column if not exists source_id uuid references public.data_sources(id) on delete restrict;
-
-alter table public.trains
-  add column if not exists source_id uuid references public.data_sources(id) on delete restrict;
 
 create table if not exists public.import_batches (
   id uuid primary key default gen_random_uuid(),
@@ -275,6 +270,26 @@ create table if not exists public.live_positions (
   updated_at timestamptz not null default now()
 );
 
+-- Published records must carry provenance and an explicit verification timestamp.
+alter table public.railway_zones
+  add constraint railway_zones_publish_provenance_check
+  check (not is_published or (source_id is not null and verified_at is not null));
+alter table public.stations
+  add constraint stations_publish_provenance_check
+  check (not is_published or (source_id is not null and verified_at is not null));
+alter table public.trains
+  add constraint trains_publish_provenance_check
+  check (not is_published or (source_id is not null and verified_at is not null));
+alter table public.routes
+  add constraint routes_publish_provenance_check
+  check (not is_published or (source_id is not null and verified_at is not null));
+alter table public.schedule_versions
+  add constraint schedule_versions_publish_provenance_check
+  check (status <> 'published' or (source_id is not null and verified_at is not null));
+alter table public.fare_rules
+  add constraint fare_rules_publish_provenance_check
+  check (not is_published or (source_id is not null and verified_at is not null));
+
 create index if not exists stations_zone_idx on public.stations(zone_id);
 create index if not exists stations_name_en_idx on public.stations using btree (lower(name_en));
 create index if not exists stations_name_bn_idx on public.stations using btree (name_bn);
@@ -349,7 +364,10 @@ create policy "Public can read published routes"
 
 create policy "Public can read stops on published routes"
   on public.route_stations for select to anon, authenticated
-  using (exists (select 1 from public.routes r where r.id = route_id and r.is_published = true));
+  using (
+    exists (select 1 from public.routes r where r.id = route_id and r.is_published = true)
+    and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
+  );
 
 create policy "Public can read published train route assignments"
   on public.train_route_assignments for select to anon, authenticated
@@ -373,11 +391,14 @@ create policy "Public can read published train schedules"
 
 create policy "Public can read stops for published schedules"
   on public.schedule_stops for select to anon, authenticated
-  using (exists (
-    select 1 from public.train_schedules ts
-    join public.schedule_versions sv on sv.id = ts.schedule_version_id
-    where ts.id = train_schedule_id and ts.is_published = true and sv.status = 'published'
-  ));
+  using (
+    exists (
+      select 1 from public.train_schedules ts
+      join public.schedule_versions sv on sv.id = ts.schedule_version_id
+      where ts.id = train_schedule_id and ts.is_published = true and sv.status = 'published'
+    )
+    and exists (select 1 from public.stations s where s.id = station_id and (s.is_demo = true or s.is_published = true))
+  );
 
 create policy "Public can read current published fares"
   on public.fare_rules for select to anon, authenticated
@@ -385,11 +406,16 @@ create policy "Public can read current published fares"
     is_published = true
     and effective_from <= current_date
     and (effective_to is null or effective_to >= current_date)
+    and exists (select 1 from public.stations s where s.id = origin_station_id and (s.is_demo = true or s.is_published = true))
+    and exists (select 1 from public.stations s where s.id = destination_station_id and (s.is_demo = true or s.is_published = true))
   );
 
 create policy "Public can read published train runs"
   on public.train_runs for select to anon, authenticated
-  using (is_published = true);
+  using (
+    is_published = true
+    and exists (select 1 from public.trains t where t.id = train_id and (t.is_demo = true or t.is_published = true))
+  );
 
 create policy "Public can read verified fresh public train positions"
   on public.live_positions for select to anon, authenticated
