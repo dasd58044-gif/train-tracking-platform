@@ -6,16 +6,14 @@ create table if not exists public.ad_placements (
     'station_details_bottom',
     'tracking_below_map'
   )),
-  provider text not null check (provider in ('adsense', 'custom')),
+  provider text not null default 'custom' check (provider = 'custom'),
   label text not null check (char_length(label) between 2 and 80),
   is_enabled boolean not null default false,
-  adsense_client text,
-  adsense_slot text,
   custom_title text,
   custom_description text,
-  custom_image_url text,
-  custom_target_url text,
-  custom_alt_text text,
+  custom_image_url text not null check (custom_image_url ~ '^https://'),
+  custom_target_url text not null check (custom_target_url ~ '^https://'),
+  custom_alt_text text not null check (nullif(btrim(custom_alt_text), '') is not null),
   starts_at timestamptz,
   ends_at timestamptz,
   created_by uuid references auth.users(id) on delete set null,
@@ -24,20 +22,6 @@ create table if not exists public.ad_placements (
   updated_at timestamptz not null default now(),
   constraint ad_placements_valid_schedule check (
     starts_at is null or ends_at is null or ends_at > starts_at
-  ),
-  constraint ad_placements_provider_config check (
-    (provider = 'adsense'
-      and adsense_client ~ '^ca-pub-[0-9]{10,20}$'
-      and adsense_slot ~ '^[0-9]{5,20}$'
-      and custom_image_url is null
-      and custom_target_url is null)
-    or
-    (provider = 'custom'
-      and custom_image_url ~ '^https://'
-      and custom_target_url ~ '^https://'
-      and nullif(btrim(custom_alt_text), '') is not null
-      and adsense_client is null
-      and adsense_slot is null)
   )
 );
 
@@ -59,4 +43,4 @@ create policy "Public can read currently active ad placements"
   );
 
 comment on table public.ad_placements is
-  'Safe, structured ad placement configuration. Arbitrary HTML/JavaScript is intentionally not stored or rendered.';
+  'Safe, structured custom ad placement configuration. Arbitrary HTML/JavaScript and third-party ad account integrations are not stored or rendered.';
