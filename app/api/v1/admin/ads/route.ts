@@ -11,8 +11,6 @@ const PLACEMENTS = [
   "tracking_below_map",
 ] as const;
 
-type AdProvider = "adsense" | "custom";
-
 function sameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
   return Boolean(origin && origin === new URL(request.url).origin);
@@ -36,62 +34,32 @@ function secureHttpsUrl(value: unknown): value is string {
 function validatePayload(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  const provider = body.provider;
   const placementKey = body.placement_key;
   const label = typeof body.label === "string" ? body.label.trim() : "";
-
-  if (
-    (provider !== "adsense" && provider !== "custom") ||
-    typeof placementKey !== "string" ||
-    !(PLACEMENTS as readonly string[]).includes(placementKey) ||
-    label.length < 2 || label.length > 80
-  ) return null;
-
-  const enabled = body.is_enabled === true;
-  const startsAt = body.starts_at === "" || body.starts_at == null ? null : body.starts_at;
-  const endsAt = body.ends_at === "" || body.ends_at == null ? null : body.ends_at;
-
-  if (
-    (startsAt !== null && (typeof startsAt !== "string" || !Number.isFinite(Date.parse(startsAt)))) ||
-    (endsAt !== null && (typeof endsAt !== "string" || !Number.isFinite(Date.parse(endsAt)))) ||
-    (startsAt !== null && endsAt !== null && Date.parse(endsAt as string) <= Date.parse(startsAt as string))
-  ) return null;
-
-  if (provider === "adsense") {
-    const client = typeof body.adsense_client === "string" ? body.adsense_client.trim() : "";
-    const slot = typeof body.adsense_slot === "string" ? body.adsense_slot.trim() : "";
-    if (!/^ca-pub-[0-9]{10,20}$/.test(client) || !/^[0-9]{5,20}$/.test(slot)) return null;
-    return {
-      placement_key: placementKey,
-      provider: "adsense" as AdProvider,
-      label,
-      is_enabled: enabled,
-      adsense_client: client,
-      adsense_slot: slot,
-      custom_title: null,
-      custom_description: null,
-      custom_image_url: null,
-      custom_target_url: null,
-      custom_alt_text: null,
-      starts_at: startsAt,
-      ends_at: endsAt,
-    };
-  }
-
   const image = body.custom_image_url;
   const target = body.custom_target_url;
   const alt = typeof body.custom_alt_text === "string" ? body.custom_alt_text.trim() : "";
   const title = typeof body.custom_title === "string" ? body.custom_title.trim().slice(0, 100) : null;
   const description = typeof body.custom_description === "string" ? body.custom_description.trim().slice(0, 240) : null;
-  if (!secureHttpsUrl(image) || !secureHttpsUrl(target) || !alt || alt.length > 180) return null;
+  const startsAt = body.starts_at === "" || body.starts_at == null ? null : body.starts_at;
+  const endsAt = body.ends_at === "" || body.ends_at == null ? null : body.ends_at;
+
+  if (
+    typeof placementKey !== "string" ||
+    !(PLACEMENTS as readonly string[]).includes(placementKey) ||
+    label.length < 2 || label.length > 80 ||
+    !secureHttpsUrl(image) || !secureHttpsUrl(target) ||
+    !alt || alt.length > 180 ||
+    (startsAt !== null && (typeof startsAt !== "string" || !Number.isFinite(Date.parse(startsAt)))) ||
+    (endsAt !== null && (typeof endsAt !== "string" || !Number.isFinite(Date.parse(endsAt)))) ||
+    (startsAt !== null && endsAt !== null && Date.parse(endsAt as string) <= Date.parse(startsAt as string))
+  ) return null;
 
   return {
     placement_key: placementKey,
-    provider: "custom" as AdProvider,
+    provider: "custom" as const,
     label,
-    is_enabled: enabled,
-    adsense_client: null,
-    adsense_slot: null,
+    is_enabled: body.is_enabled === true,
     custom_title: title,
     custom_description: description,
     custom_image_url: image,
@@ -136,7 +104,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await admin
     .from("ad_placements")
     .insert({ ...payload, created_by: auth.access.userId, updated_by: auth.access.userId })
-    .select("id,placement_key,provider,label,is_enabled")
+    .select("id,placement_key,label,is_enabled")
     .single();
 
   if (error) return NextResponse.json({ error: "ad_save_failed", detail: error.code === "23505" ? "placement_already_configured" : undefined }, { status: error.code === "23505" ? 409 : 503 });
@@ -167,7 +135,7 @@ export async function PATCH(request: NextRequest) {
     .from("ad_placements")
     .update({ ...payload, updated_by: auth.access.userId, updated_at: new Date().toISOString() })
     .eq("id", id)
-    .select("id,placement_key,provider,label,is_enabled")
+    .select("id,placement_key,label,is_enabled")
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: "ad_update_failed" }, { status: 503 });
