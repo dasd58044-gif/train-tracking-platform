@@ -157,10 +157,10 @@ begin
     raise exception 'Unknown role' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1 from public.user_roles
-    where user_id = p_actor_id and role = 'super_admin' and revoked_at is null
-  ) then
+  perform 1 from public.user_roles
+  where user_id = p_actor_id and role = 'super_admin' and revoked_at is null
+  for update;
+  if not found then
     raise exception 'Super administrator permission required' using errcode = '42501';
   end if;
 
@@ -195,10 +195,10 @@ begin
     raise exception 'Invalid actor or role id' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1 from public.user_roles
-    where user_id = p_actor_id and role = 'super_admin' and revoked_at is null
-  ) then
+  perform 1 from public.user_roles
+  where user_id = p_actor_id and role = 'super_admin' and revoked_at is null
+  for update;
+  if not found then
     raise exception 'Super administrator permission required' using errcode = '42501';
   end if;
 
