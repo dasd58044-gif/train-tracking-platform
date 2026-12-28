@@ -2,6 +2,7 @@ export function calculateRailEtaMinutes(
   progressKm: number | null,
   targetKm: number | null,
   rollingSpeedKmh: number | null,
+  scheduledDwellMinutes = 0,
 ): number | null {
   if (
     progressKm === null ||
@@ -10,13 +11,17 @@ export function calculateRailEtaMinutes(
     !Number.isFinite(progressKm) ||
     !Number.isFinite(targetKm) ||
     !Number.isFinite(rollingSpeedKmh) ||
+    !Number.isFinite(scheduledDwellMinutes) ||
     progressKm < 0 ||
     targetKm < progressKm ||
     rollingSpeedKmh <= 0 ||
-    rollingSpeedKmh > 180
+    rollingSpeedKmh > 180 ||
+    scheduledDwellMinutes < 0 ||
+    scheduledDwellMinutes > 1440
   ) {
     return null;
   }
 
-  return Math.max(0, Math.round(((targetKm - progressKm) / rollingSpeedKmh) * 60));
+  const travelMinutes = ((targetKm - progressKm) / rollingSpeedKmh) * 60;
+  return Math.max(0, Math.round(travelMinutes + scheduledDwellMinutes));
 }
