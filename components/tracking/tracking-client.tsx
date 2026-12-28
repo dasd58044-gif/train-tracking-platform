@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import LiveTrainMap from "@/components/tracking/live-train-map";
 
 type Station = {
   id: string;
@@ -18,7 +19,7 @@ type TrackingTrain = {
   train: { id: string; code: string; nameEn: string; nameBn: string; runStatus: string; serviceDate: string };
   position: { latitude: number; longitude: number; observedAt: string; ageMinutes: number; confidence: number | null };
   nextStop: { nameEn: string; nameBn: string; arrivalTime: string | null; departureTime: string | null; dayOffset: number } | null;
-  targetStation: { nameEn: string; nameBn: string; scheduledArrival: string | null; dayOffset: number; remainingRailKm: number | null };
+  targetStation: { nameEn: string; nameBn: string; latitude: number | null; longitude: number | null; scheduledArrival: string | null; dayOffset: number; remainingRailKm: number | null };
   etaMinutes: number | null;
   estimatedArrivalAt: string | null;
   etaStatus: "estimated" | "unavailable";
@@ -146,6 +147,19 @@ export default function TrackingClient() {
 
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
+
+      {selectedStation ? (
+        <LiveTrainMap
+          station={{ nameBn: selectedStation.name_bn, latitude: selectedStation.latitude, longitude: selectedStation.longitude }}
+          trains={trains.map((item) => ({
+            code: item.train.code,
+            nameBn: item.train.nameBn,
+            latitude: item.position.latitude,
+            longitude: item.position.longitude,
+            etaMinutes: item.etaMinutes,
+          }))}
+        />
+      ) : null}
 
       {trains.map((item) => (
         <article className="shortcut-card" key={item.train.id} style={{ display: "grid", gap: 10 }}>
