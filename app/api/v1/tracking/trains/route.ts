@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabasePublicServerClient } from "@/lib/supabase/public-server";
+import { calculateRailEtaMinutes } from "@/lib/domain/tracking/eta";
 
 export const dynamic = "force-dynamic";
 
@@ -148,8 +149,8 @@ export async function GET(request: NextRequest) {
     const rollingSpeed = position.rolling_speed_kmh === null
       ? null
       : Number(position.rolling_speed_kmh);
-    const etaMinutes = isAhead && remainingKm !== null && rollingSpeed !== null && rollingSpeed > 0
-      ? Math.max(0, Math.round((remainingKm / rollingSpeed) * 60))
+    const etaMinutes = isAhead
+      ? calculateRailEtaMinutes(progressKm, targetKm, rollingSpeed)
       : null;
     const observedMs = new Date(position.observed_at).getTime();
     const ageMinutes = Math.max(0, Math.round((now - observedMs) / 60000));
