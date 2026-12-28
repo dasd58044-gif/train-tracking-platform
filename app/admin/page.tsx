@@ -44,6 +44,7 @@ export default async function AdminDashboardPage() {
       <nav aria-label="Admin tools" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBlock: 24 }}>
         {result.access.permissions.includes("roles:manage") ? <Link className="button button-primary" href="/admin/roles">Role Management</Link> : null}
         {result.access.permissions.includes("audit:read") ? <Link className="button button-quiet" href="/admin/audit">Audit Logs</Link> : null}
+        {result.access.permissions.includes("ads:manage") ? <Link className="button button-quiet" href="/admin/ads">বিজ্ঞাপন ব্যবস্থাপনা</Link> : null}
       </nav>
       <p className="inner-lead">এটি প্রথম নিরাপদ Admin shell। বাস্তব রেলওয়ে ডেটা প্রকাশ/সম্পাদনার মডিউল যাচাইকৃত ডেটা ও পৃথক API যুক্ত হওয়ার পর সক্রিয় হবে।</p>
     </section>

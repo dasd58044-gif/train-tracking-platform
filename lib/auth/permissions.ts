@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   "imports:run",
   "audit:read",
   "reports:moderate",
+  "ads:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -44,7 +45,7 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   "timetable:read", "timetable:write", "timetable:publish",
   "fares:read", "fares:write", "fares:publish",
   "tracking:read", "tracking:verify", "tracking:publish",
-  "imports:read", "imports:run", "audit:read", "reports:moderate",
+  "imports:read", "imports:run", "audit:read", "reports:moderate", "ads:manage",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
