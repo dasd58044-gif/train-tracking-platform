@@ -44,7 +44,6 @@ export default function LiveTrainMap({
         style: process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty",
         center: [station?.longitude ?? 89.0, station?.latitude ?? 24.0],
         zoom: 7,
-        attributionControl: true,
       });
       mapRef.current = map;
       map.on("load", () => {
