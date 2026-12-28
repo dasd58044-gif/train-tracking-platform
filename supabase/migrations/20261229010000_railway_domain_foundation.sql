@@ -89,7 +89,8 @@ create table if not exists public.station_aliases (
   source_id uuid references public.data_sources(id) on delete restrict,
   is_published boolean not null default false,
   created_at timestamptz not null default now(),
-  unique (station_id, alias, language_code)
+  unique (station_id, alias, language_code),
+  check (not is_published or source_id is not null)
 );
 
 create table if not exists public.routes (
@@ -116,7 +117,7 @@ create table if not exists public.route_stations (
   sequence_no integer not null check (sequence_no > 0),
   distance_from_origin_km numeric(8,2) check (distance_from_origin_km is null or distance_from_origin_km >= 0),
   is_passenger_stop boolean not null default true,
-  source_id uuid references public.data_sources(id) on delete restrict,
+  source_id uuid not null references public.data_sources(id) on delete restrict,
   created_at timestamptz not null default now(),
   unique (route_id, sequence_no),
   unique (route_id, station_id)
@@ -129,7 +130,7 @@ create table if not exists public.train_route_assignments (
   direction_code text,
   effective_from date not null,
   effective_to date,
-  source_id uuid references public.data_sources(id) on delete restrict,
+  source_id uuid not null references public.data_sources(id) on delete restrict,
   created_at timestamptz not null default now(),
   check (effective_to is null or effective_to >= effective_from),
   unique (train_id, route_id, effective_from)
@@ -165,8 +166,10 @@ create table if not exists public.train_schedules (
   effective_from date not null,
   effective_to date,
   source_id uuid references public.data_sources(id) on delete restrict,
+  verified_at timestamptz,
   created_at timestamptz not null default now(),
-  check (effective_to is null or effective_to >= effective_from)
+  check (effective_to is null or effective_to >= effective_from),
+  check (not is_published or (source_id is not null and verified_at is not null))
 );
 
 create table if not exists public.schedule_stops (
@@ -180,7 +183,7 @@ create table if not exists public.schedule_stops (
   halt_minutes smallint check (halt_minutes is null or halt_minutes >= 0),
   stop_type text not null default 'scheduled'
     check (stop_type in ('origin','destination','scheduled','pass_through')),
-  source_id uuid references public.data_sources(id) on delete restrict,
+  source_id uuid not null references public.data_sources(id) on delete restrict,
   created_at timestamptz not null default now(),
   unique (train_schedule_id, stop_sequence),
   unique (train_schedule_id, station_id),
