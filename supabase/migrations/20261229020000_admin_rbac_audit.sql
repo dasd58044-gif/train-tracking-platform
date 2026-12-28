@@ -1,3 +1,22 @@
+-- Add map-matched rail-chainage fields used for station-specific ETA.
+-- These values must be populated only by an authorized tracking ingestion source.
+alter table public.location_observations
+  add column if not exists track_progress_km numeric(10,3)
+    check (track_progress_km is null or track_progress_km >= 0);
+
+alter table public.live_positions
+  add column if not exists track_progress_km numeric(10,3)
+    check (track_progress_km is null or track_progress_km >= 0),
+  add column if not exists rolling_speed_kmh numeric(7,2)
+    check (rolling_speed_kmh is null or rolling_speed_kmh between 0 and 180);
+
+comment on column public.location_observations.track_progress_km is
+  'Authorized provider map-matched distance in km from the directional route origin; never derive from straight-line distance.';
+comment on column public.live_positions.track_progress_km is
+  'Current verified map-matched rail-chainage used for station-specific ETA.';
+comment on column public.live_positions.rolling_speed_kmh is
+  'Trusted rolling speed calculated from recent verified rail-chainage observations; used for ETA only when positive.';
+
 -- Admin authorization is separate from user-editable auth metadata.
 -- Only a trusted operator/service role can grant or revoke roles.
 -- Authenticated users can read only their own assignments; clients cannot write roles.
