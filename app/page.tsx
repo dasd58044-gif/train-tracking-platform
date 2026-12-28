@@ -1,4 +1,6 @@
 import Link from "next/link";
+import AdSlot from "@/components/ads/ad-slot";
+import { getPublicAdPlacement } from "@/lib/ads/public";
 
 const shortcuts = [
   { icon: "🚆", title: "ট্রেন খুঁজুন", detail: "নাম বা নম্বর দিয়ে", href: "/trains" },
@@ -13,7 +15,8 @@ const popularRoutes = [
   ["ঢাকা", "খুলনা"]
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const homeAd = await getPublicAdPlacement("home_below_routes");
   return (
     <div className="home-shell">
       <section className="home-hero">
@@ -100,6 +103,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <AdSlot placement={homeAd} />
 
       <section className="container data-note">
         <span className="note-icon">i</span>
