@@ -70,7 +70,6 @@ export default function AdSlot({ placement }: { placement: PublicAdPlacement | n
       <aside className="ad-slot" aria-label="বিজ্ঞাপন">
         <span className="ad-label">বিজ্ঞাপন</span>
         <Script
-          async
           strategy="afterInteractive"
           crossOrigin="anonymous"
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(placement.adsense_client)}`}
