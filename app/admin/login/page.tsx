@@ -17,7 +17,7 @@ export default function AdminLoginPage() {
     setBusy(true);
 
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createSupabaseAuthBrowserClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
