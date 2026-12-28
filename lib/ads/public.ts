@@ -25,8 +25,6 @@ export async function getPublicAdPlacement(placementKey: string): Promise<Public
     .select("id,placement_key,provider,label,adsense_client,adsense_slot,custom_title,custom_description,custom_image_url,custom_target_url,custom_alt_text")
     .eq("placement_key", placementKey)
     .eq("is_enabled", true)
-    .or(`starts_at.is.null,starts_at.lte.${new Date().toISOString()}`)
-    .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
     .maybeSingle();
 
   if (error || !data) return null;
