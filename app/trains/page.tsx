@@ -6,7 +6,8 @@ type SearchParams = Promise<{ q?: string }>;
 
 export default async function TrainsPage({ searchParams }: { searchParams: SearchParams }) {
   const { q = "" } = await searchParams;
-  const query = q.trim();
+  // Restrict search input to letters, numbers, spaces and hyphens before building PostgREST filters.
+  const query = q.replace(/[^\\p{L}\\p{N}\\s-]/gu, "").trim().slice(0, 80);
   const supabase = getPublicSupabase();
   let trains: { id: string; train_code: string; name_en: string; name_bn: string }[] = [];
   let status: "connected" | "not-configured" | "query-error" = "not-configured";
