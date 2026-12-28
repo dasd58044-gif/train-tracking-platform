@@ -1,24 +1,52 @@
 import Link from "next/link";
+import { getPublicSupabase } from "@/lib/supabase/server-public";
 
-export default function TrainsPage() {
+export const dynamic = "force-dynamic";
+type SearchParams = Promise<{ q?: string }>;
+
+export default async function TrainsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { q = "" } = await searchParams;
+  const query = q.trim();
+  const supabase = getPublicSupabase();
+  let trains: { id: string; train_code: string; name_en: string; name_bn: string }[] = [];
+  let status: "connected" | "not-configured" | "query-error" = "not-configured";
+
+  if (supabase) {
+    const request = supabase.from("trains").select("id, train_code, name_en, name_bn")
+      .eq("is_demo", true).order("train_code").limit(50);
+    const result = query
+      ? await request.or(`train_code.ilike.%${query}%,name_en.ilike.%${query}%,name_bn.ilike.%${query}%`)
+      : await request;
+    if (result.error) status = "query-error";
+    else { trains = result.data ?? []; status = "connected"; }
+  }
+
   return (
-    <section className="inner-page container">
-      <span className="section-kicker">ট্রেন অনুসন্ধান</span>
-      <h1>আপনার ট্রেন খুঁজুন</h1>
-      <p className="inner-lead">ট্রেনের নাম, নম্বর অথবা যাত্রার রুট দিয়ে অনুসন্ধানের সুবিধা তৈরি হচ্ছে।</p>
-      <form action="/trains" method="get" className="inner-search-form">
-        <label>
-          <span>ট্রেনের নাম বা নম্বর</span>
-          <input name="query" placeholder="যেমন: ট্রেনের নাম বা নম্বর" />
-        </label>
-        <button className="button button-primary" type="submit">খুঁজুন →</button>
-      </form>
-      <div className="empty-state">
-        <div className="empty-icon">⌕</div>
-        <h2>ট্রেনের তথ্য এখনো যুক্ত করা হয়নি</h2>
-        <p>যাচাইকৃত ট্রেন তালিকা ও সময়সূচি Supabase database-এ যুক্ত হলে এখানে অনুসন্ধানের ফলাফল দেখা যাবে।</p>
-        <Link href="/">হোমপেজে ফিরে যান</Link>
+    <section className="directory-page container">
+      <div className="directory-heading">
+        <div><span className="section-kicker">TRAIN DIRECTORY</span><h1>ট্রেন অনুসন্ধান</h1>
+          <p className="inner-lead">নাম বা ট্রেন নম্বর দিয়ে অনুসন্ধান করুন। যাচাইকৃত তথ্য যুক্ত হলে পূর্ণ ট্রেন ডিরেক্টরি প্রকাশ করা হবে।</p></div>
+        <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>ডেমো রেকর্ড</span></div>
       </div>
+      <form action="/trains" method="get" className="directory-search">
+        <label htmlFor="train-query">ট্রেনের নাম বা নম্বর</label>
+        <div className="directory-search-row">
+          <input id="train-query" name="q" defaultValue={query} placeholder="ট্রেনের নাম বা নম্বর লিখুন" />
+          <button className="button button-primary" type="submit">অনুসন্ধান</button>
+          {query ? <Link className="button button-quiet" href="/trains">মুছুন</Link> : null}
+        </div>
+      </form>
+      <div className="data-disclaimer"><strong>ডেমো ডেটা</strong><span>নিচের রেকর্ডগুলো শুধু Database connectivity test-এর জন্য তৈরি। এগুলো বাস্তব বাংলাদেশ রেলওয়ের ট্রেন নয়।</span></div>
+      {status === "not-configured" ? <div className="empty-state"><h2>Database configuration প্রয়োজন</h2><p>Vercel environment variables পাওয়া যায়নি। Supabase project settings যাচাই করুন।</p></div> : null}
+      {status === "query-error" ? <div className="empty-state"><h2>Database query সম্পন্ন হয়নি</h2><p>Migration চালানো হয়েছে কি না এবং public demo read policy সক্রিয় কি না যাচাই করুন।</p></div> : null}
+      {status === "connected" && trains.length === 0 ? <div className="empty-state"><h2>কোনো মিল পাওয়া যায়নি</h2><p>অন্য নাম বা নম্বর দিয়ে চেষ্টা করুন।</p></div> : null}
+      {trains.length > 0 ? <div className="directory-grid">{trains.map((train) => (
+        <article className="directory-card" key={train.id}>
+          <div className="directory-card-top"><span className="directory-code">{train.train_code}</span><span className="demo-tag">DEMO</span></div>
+          <h2>{train.name_bn}</h2><p>{train.name_en}</p>
+          <span className="directory-card-note">পরীক্ষামূলক রেকর্ড · সময়সূচি সংযুক্ত নয়</span>
+        </article>
+      ))}</div> : null}
     </section>
   );
 }
