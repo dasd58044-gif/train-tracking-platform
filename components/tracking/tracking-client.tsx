@@ -27,6 +27,7 @@ type TrackingTrain = {
 export default function TrackingClient() {
   const [stations, setStations] = useState<Station[]>([]);
   const [stationId, setStationId] = useState("");
+  const [stationQuery, setStationQuery] = useState("");
   const [trains, setTrains] = useState<TrackingTrain[]>([]);
   const [stationLoading, setStationLoading] = useState(true);
   const [trackingLoading, setTrackingLoading] = useState(false);
@@ -60,13 +61,32 @@ export default function TrackingClient() {
     [stations, stationId],
   );
 
-  async function loadTracking() {
-    if (!stationId) return;
+  async function searchStations() {
+    setStationLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/v1/stations?q=${encodeURIComponent(stationQuery)}`, { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? "স্টেশন অনুসন্ধান করা যায়নি।");
+      setStations(payload.stations ?? []);
+      if (!payload.stations?.length) setMessage("এই নামে কোনো প্রকাশিত স্টেশন পাওয়া যায়নি।");
+      if (stationId && !(payload.stations ?? []).some((item: Station) => item.id === stationId)) {
+        setStationId("");
+        setTrains([]);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "স্টেশন অনুসন্ধান করা যায়নি।");
+    } finally {
+      setStationLoading(false);
+    }
+  }
+
+  async function loadTracking(id = stationId) {
+    if (!id) return;
     setTrackingLoading(true);
     setError("");
-    setTrains([]);
     try {
-      const response = await fetch(`/api/v1/tracking/trains?stationId=${encodeURIComponent(stationId)}`, {
+      const response = await fetch(`/api/v1/tracking/trains?stationId=${encodeURIComponent(id)}`, {
         cache: "no-store",
       });
       const payload = await response.json();
@@ -80,12 +100,29 @@ export default function TrackingClient() {
     }
   }
 
+  useEffect(() => {
+    if (!stationId) {
+      setTrains([]);
+      return;
+    }
+    void loadTracking(stationId);
+    const timer = window.setInterval(() => void loadTracking(stationId), 15000);
+    return () => window.clearInterval(timer);
+  }, [stationId]);
+
   return (
     <div style={{ display: "grid", gap: 22 }}>
       <section className="journey-box">
         <h2>কোন স্টেশনের জন্য ট্রেন দেখতে চান?</h2>
         <p>যেমন: সান্তাহার বা নাটোর। এখানে কেবল যাচাইকৃত ও প্রকাশিত স্টেশন দেখানো হবে।</p>
         <div style={{ display: "grid", gap: 12 }}>
+          <label>
+            স্টেশনের নাম বা কোড
+            <input value={stationQuery} onChange={(event) => setStationQuery(event.target.value)} placeholder="যেমন: নাটোর / Natore / Santahar" />
+          </label>
+          <button className="button button-quiet" type="button" onClick={() => void searchStations()} disabled={stationLoading}>
+            {stationLoading ? "খোঁজা হচ্ছে..." : "স্টেশন খুঁজুন"}
+          </button>
           <label>
             স্টেশন নির্বাচন
             <select value={stationId} onChange={(event) => setStationId(event.target.value)} disabled={stationLoading || stations.length === 0}>
@@ -100,8 +137,9 @@ export default function TrackingClient() {
           {selectedStation ? (
             <small>{[selectedStation.district, selectedStation.division].filter(Boolean).join(", ")}</small>
           ) : null}
+          <p className="privacy-note">স্টেশন নির্বাচন করলে প্রতি ১৫ সেকেন্ডে নতুন লাইভ তথ্য খোঁজা হবে।</p>
           <button className="search-button" type="button" onClick={() => void loadTracking()} disabled={!stationId || trackingLoading}>
-            {trackingLoading ? "লাইভ তথ্য খোঁজা হচ্ছে..." : "এই স্টেশনের ট্রেন দেখুন"}
+            {trackingLoading ? "লাইভ তথ্য খোঁজা হচ্ছে..." : "এখনই আপডেট করুন"}
           </button>
         </div>
       </section>
