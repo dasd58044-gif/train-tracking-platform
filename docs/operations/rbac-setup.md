@@ -36,7 +36,7 @@ Never let public signup, browser-supplied metadata, or a user-editable profile a
 - `data_reviewer`: review read-only reference data and moderate reports.
 - `support_agent`: limited passenger support read access.
 
-The `admin` and `super_admin` roles also have the `ads:manage` permission for structured AdSense/custom ad placement settings. Raw HTML/JavaScript is not accepted.
+The `admin` and `super_admin` roles also have the `ads:manage` permission for structured custom ad placement settings. Raw HTML/JavaScript is not accepted.
 
 Role changes are written to `admin_audit_logs`. The last active super administrator cannot be revoked through the API. A super administrator cannot grant or revoke their own assignment through the API.
 
