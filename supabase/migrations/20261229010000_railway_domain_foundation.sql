@@ -237,7 +237,8 @@ create table if not exists public.train_runs (
   is_published boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (train_id, service_date)
+  unique (train_id, service_date),
+  check (not is_published or train_schedule_id is not null)
 );
 
 create table if not exists public.location_observations (
@@ -294,6 +295,9 @@ alter table public.fare_rules
   add constraint fare_rules_publish_provenance_check
   check (not is_published or (source_id is not null and verified_at is not null));
 
+create unique index if not exists schedule_versions_one_current_idx
+  on public.schedule_versions(is_current) where is_current = true;
+create index if not exists import_batches_source_fetched_idx on public.import_batches(source_id, fetched_at desc);
 create index if not exists stations_zone_idx on public.stations(zone_id);
 create index if not exists stations_name_en_idx on public.stations using btree (lower(name_en));
 create index if not exists stations_name_bn_idx on public.stations using btree (name_bn);
@@ -333,6 +337,14 @@ revoke all on table public.railway_zones, public.stations, public.trains,
   public.fare_rules, public.tracking_sources, public.train_runs,
   public.location_observations, public.live_positions
 from anon, authenticated;
+
+grant all on table public.railway_zones, public.stations, public.trains,
+  public.data_sources, public.import_batches, public.station_aliases,
+  public.routes, public.route_stations, public.train_route_assignments,
+  public.schedule_versions, public.train_schedules, public.schedule_stops,
+  public.fare_rules, public.tracking_sources, public.train_runs,
+  public.location_observations, public.live_positions
+ to service_role;
 
 grant select on table public.railway_zones, public.stations, public.trains,
   public.station_aliases, public.routes, public.route_stations,
