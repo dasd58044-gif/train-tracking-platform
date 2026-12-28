@@ -62,54 +62,34 @@ export async function POST(request: NextRequest) {
   if (payload.user_id === auth.access.userId) {
     return NextResponse.json({ error: "self_assignment_not_allowed" }, { status: 400 });
   }
+
   const reason = typeof payload.reason === "string" ? payload.reason.trim().slice(0, 500) : null;
-
   const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
-  }
+  if (!admin) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
 
-  const { data: existing, error: lookupError } = await admin
-    .from("user_roles")
-    .select("id")
-    .eq("user_id", payload.user_id)
-    .eq("role", payload.role)
-    .is("revoked_at", null)
-    .maybeSingle();
+  // The database function independently verifies super_admin and writes the audit row
+  // in the same transaction as the role assignment.
+  const { data: roleId, error } = await admin.rpc("admin_grant_role", {
+    p_actor_id: auth.access.userId,
+    p_user_id: payload.user_id,
+    p_role: payload.role,
+    p_reason: reason,
+  });
 
-  if (lookupError) return NextResponse.json({ error: "database_error" }, { status: 503 });
-  if (existing) return NextResponse.json({ error: "role_already_assigned" }, { status: 409 });
-
-  const { data: assignment, error: insertError } = await admin
-    .from("user_roles")
-    .insert({
-      user_id: payload.user_id,
-      role: payload.role,
-      granted_by: auth.access.userId,
-      reason,
-    })
-    .select("id,user_id,role,granted_by,created_at")
-    .single();
-
-  if (insertError || !assignment) {
+  if (error) {
+    if (error.code === "23505") {
+      return NextResponse.json({ error: "role_already_assigned" }, { status: 409 });
+    }
+    if (error.code === "42501") {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
+    if (error.code === "22023") {
+      return NextResponse.json({ error: "invalid_role_assignment" }, { status: 400 });
+    }
     return NextResponse.json({ error: "role_assignment_failed" }, { status: 503 });
   }
 
-  const { error: auditError } = await admin.from("admin_audit_logs").insert({
-    actor_id: auth.access.userId,
-    action: "role.grant",
-    target_table: "user_roles",
-    target_id: assignment.id,
-    metadata: { target_user_id: payload.user_id, role: payload.role, reason },
-  });
-
-  if (auditError) {
-    // Fail closed: remove the assignment if its audit record cannot be persisted.
-    await admin.from("user_roles").delete().eq("id", assignment.id);
-    return NextResponse.json({ error: "audit_write_failed" }, { status: 503 });
-  }
-
-  return NextResponse.json({ role: assignment }, { status: 201 });
+  return NextResponse.json({ role_assignment_id: roleId }, { status: 201 });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -128,51 +108,20 @@ export async function DELETE(request: NextRequest) {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
 
-  const { data: assignment, error: lookupError } = await admin
-    .from("user_roles")
-    .select("id,user_id,role")
-    .eq("id", roleId)
-    .is("revoked_at", null)
-    .maybeSingle();
-
-  if (lookupError) return NextResponse.json({ error: "database_error" }, { status: 503 });
-  if (!assignment) return NextResponse.json({ error: "role_not_found" }, { status: 404 });
-  if (assignment.user_id === auth.access.userId) {
-    return NextResponse.json({ error: "self_revocation_not_allowed" }, { status: 400 });
-  }
-
-  if (assignment.role === "super_admin") {
-    const { count, error: countError } = await admin
-      .from("user_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "super_admin")
-      .is("revoked_at", null);
-    if (countError) return NextResponse.json({ error: "database_error" }, { status: 503 });
-    if ((count ?? 0) <= 1) {
-      return NextResponse.json({ error: "last_super_admin_protected" }, { status: 409 });
-    }
-  }
-
-  const { error: revokeError } = await admin
-    .from("user_roles")
-    .update({ revoked_at: new Date().toISOString(), revoked_by: auth.access.userId })
-    .eq("id", roleId)
-    .is("revoked_at", null);
-
-  if (revokeError) return NextResponse.json({ error: "role_revocation_failed" }, { status: 503 });
-
-  const { error: auditError } = await admin.from("admin_audit_logs").insert({
-    actor_id: auth.access.userId,
-    action: "role.revoke",
-    target_table: "user_roles",
-    target_id: roleId,
-    metadata: { target_user_id: assignment.user_id, role: assignment.role },
+  // Revocation and audit logging are atomic; the database also prevents removing
+  // the final active super administrator, including concurrent requests.
+  const { data, error } = await admin.rpc("admin_revoke_role", {
+    p_actor_id: auth.access.userId,
+    p_role_id: roleId,
   });
 
-  if (auditError) {
-    // Do not silently hide an unaudited privileged change.
-    return NextResponse.json({ error: "audit_write_failed_manual_review_required" }, { status: 503 });
+  if (error) {
+    if (error.code === "P0002") return NextResponse.json({ error: "role_not_found" }, { status: 404 });
+    if (error.code === "23514") return NextResponse.json({ error: "last_super_admin_protected" }, { status: 409 });
+    if (error.code === "42501") return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (error.code === "22023") return NextResponse.json({ error: "invalid_role_id" }, { status: 400 });
+    return NextResponse.json({ error: "role_revocation_failed" }, { status: 503 });
   }
 
-  return NextResponse.json({ revoked: true });
+  return NextResponse.json({ revoked: data === true });
 }
