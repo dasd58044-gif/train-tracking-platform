@@ -325,7 +325,7 @@ begin
   for share of ts, sv, t;
 
   if not found or run_is_published is not true
-     or run_status in ('cancelled', 'completed') then
+     or run_status not in ('scheduled', 'boarding', 'running', 'delayed') then
     raise exception 'Train run is not published and active'
       using errcode = '42501';
   end if;
