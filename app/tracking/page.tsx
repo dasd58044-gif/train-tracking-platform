@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Live Train Tracking",
+  description: "View verified live train positions and station-specific arrival estimates.",
+  robots: { index: false, follow: true },
+};
+
 import TrackingClient from "@/components/tracking/tracking-client";
 import AdSlot from "@/components/ads/ad-slot";
 import { getPublicAdPlacement } from "@/lib/ads/public";
