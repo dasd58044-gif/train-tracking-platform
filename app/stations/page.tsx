@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Railway Stations",
+  description: "Explore published railway stations and station information.",
+  robots: { index: false, follow: true },
+};
+
 import Link from "next/link";
 import { getPublicSupabase } from "@/lib/supabase/server-public";
 
