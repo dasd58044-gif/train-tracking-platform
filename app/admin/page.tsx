@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getCurrentAdminAccess } from "@/lib/auth/require-permission";
 import { signOutAdmin } from "@/app/admin/actions";
 
@@ -40,6 +41,10 @@ export default async function AdminDashboardPage() {
           <article className="shortcut-card"><strong>Audit Logs</strong><small>সংবেদনশীল পরিবর্তনের রেকর্ড</small></article>
         ) : null}
       </div>
+      <nav aria-label="Admin tools" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBlock: 24 }}>
+        {result.access.permissions.includes("roles:manage") ? <Link className="button button-primary" href="/admin/roles">Role Management</Link> : null}
+        {result.access.permissions.includes("audit:read") ? <Link className="button button-quiet" href="/admin/audit">Audit Logs</Link> : null}
+      </nav>
       <p className="inner-lead">এটি প্রথম নিরাপদ Admin shell। বাস্তব রেলওয়ে ডেটা প্রকাশ/সম্পাদনার মডিউল যাচাইকৃত ডেটা ও পৃথক API যুক্ত হওয়ার পর সক্রিয় হবে।</p>
     </section>
   );
