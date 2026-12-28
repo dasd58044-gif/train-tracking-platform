@@ -57,7 +57,8 @@ alter table public.trains
   add column if not exists is_published boolean not null default false,
   add column if not exists source_reference text,
   add column if not exists verified_at timestamptz,
-  add column if not exists updated_at timestamptz not null default now();
+  add column if not exists updated_at timestamptz not null default now(),
+  add column if not exists source_id uuid references public.data_sources(id) on delete restrict;
 
 alter table public.railway_zones
   add constraint railway_zones_source_id_fkey
