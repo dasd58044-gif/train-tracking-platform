@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type RoleRow = {
   id: string;
@@ -48,7 +48,7 @@ export default function RoleManagementClient() {
     void loadRoles();
   }, [loadRoles]);
 
-  async function grantRole(event: React.FormEvent<HTMLFormElement>) {
+  async function grantRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
