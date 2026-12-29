@@ -43,6 +43,7 @@ const emptyForm: FormState = {
 };
 
 const placementLabels: Record<string, string> = {
+  content_middle: "সব পেজ · মাঝামাঝি বিজ্ঞাপন",
   home_below_search_1: "Homepage · search-এর নিচে · Ad 1",
   home_below_search_2: "Homepage · search-এর নিচে · Ad 2",
   home_below_search_3: "Homepage · search-এর নিচে · Ad 3",
