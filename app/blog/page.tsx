@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function BlogIndexPage() {
   return (
-    <main className="blog-page container">
+    <section className="blog-page container">
       <header className="blog-index-hero">
         <span className="section-kicker">TRAINBONDHU JOURNAL</span>
         <h1>ট্রেনযাত্রা হোক আরও <em>সহজ ও পরিকল্পিত</em></h1>
@@ -31,6 +31,6 @@ export default function BlogIndexPage() {
         ))}
       </div>
       <section className="blog-trust-note"><strong>আমাদের সম্পাদকীয় নীতি</strong><p>যাত্রা-সংক্রান্ত পরিবর্তনশীল তথ্যের ক্ষেত্রে সরকারি উৎসকে অগ্রাধিকার দেওয়া হয়। তথ্য যাচাই করা না গেলে তা স্পষ্টভাবে উল্লেখ করা হয়; অনুমানকে নিশ্চিত তথ্য হিসেবে প্রকাশ করা হয় না।</p><a href="https://railway.gov.bd/" target="_blank" rel="noopener noreferrer">বাংলাদেশ রেলওয়ের সরকারি ওয়েবসাইট ↗</a></section>
-    </main>
+    </section>
   );
 }
