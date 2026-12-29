@@ -8,7 +8,7 @@ type CommunityReport = {
   station_name_bn: string;
   station_name_en: string;
   report_type: "at_station" | "departed" | "approaching";
-  independent_reporters: number;
+  distinct_report_tokens: number;
   last_reported_at: string;
 };
 
@@ -84,16 +84,16 @@ export default function PassengerTrainReport({
     <section className="passenger-report-panel" aria-labelledby="passenger-report-title">
       <div className="passenger-report-heading">
         <div>
-          <span className="train-section-kicker">COMMUNITY LIVE UPDATES</span>
+          <span className="train-section-kicker">COMMUNITY REPORTS</span>
           <h2 id="passenger-report-title">ট্রেনের অবস্থান জানান</h2>
-          <p>আপনি ট্রেনে থাকলে বা নিজে সরাসরি দেখে থাকলে সর্বশেষ অবস্থান রিপোর্ট করুন।</p>
+          <p>আপনি নিজে সরাসরি দেখে থাকলে পর্যবেক্ষণের তথ্য জমা দিতে পারেন। জমা দেওয়া তথ্য প্রকাশের আগে দায়িত্বপ্রাপ্ত পর্যালোচকের যাচাই প্রয়োজন; এটি সরকারি GPS তথ্য নয়।</p>
         </div>
         <span className="passenger-report-icon" aria-hidden="true">⌖</span>
       </div>
 
       {reports.length ? (
         <div className="community-report-list">
-          <strong>যাত্রীদের নিশ্চিত করা সর্বশেষ আপডেট</strong>
+          <strong>পর্যালোচিত যাত্রী রিপোর্ট</strong>
           {reports.map((report) => (
             <article className="community-report-item" key={report.station_id + report.report_type}>
               <div>
@@ -109,7 +109,7 @@ export default function PassengerTrainReport({
         </div>
       ) : (
         <p className="community-report-empty">
-          {loadingReports ? "কমিউনিটি আপডেট খোঁজা হচ্ছে..." : "এখনো কোনো রুট-যাচাইকৃত কমিউনিটি আপডেট নেই।"}
+          {loadingReports ? "কমিউনিটি আপডেট খোঁজা হচ্ছে..." : "এখনো কোনো মানবীয়ভাবে পর্যালোচিত কমিউনিটি রিপোর্ট নেই।"}
         </p>
       )}
 
@@ -141,7 +141,7 @@ export default function PassengerTrainReport({
         <button className="search-button" type="submit" disabled={busy || !stations.length || !confirmed || !stationId}>
           {busy ? "রিপোর্ট জমা হচ্ছে..." : "ট্রেনের অবস্থান রিপোর্ট করুন"}
         </button>
-        <small>গোপনীয়তা: আপনার IP বা ডিভাইসের তথ্য প্রকাশ করা হয় না; অপব্যবহার ঠেকাতে নিরাপদ হ্যাশ ব্যবহার করে রিপোর্টের হার সীমিত রাখা হয়। GPS সংগ্রহ করা হয় না।</small>
+        <small>গোপনীয়তা: রিপোর্ট জমা দিলে সার্ভার IP address ও browser user-agent থেকে HMAC-SHA256 hash তৈরি করে পুনরাবৃত্তি ও অপব্যবহার সীমিত করতে পারে। এই রিপোর্ট টেবিলে raw IP বা user-agent রাখা হয় না; তবে hosting provider-এর server log আলাদাভাবে প্রযুক্তিগত তথ্য প্রক্রিয়া করতে পারে। hash প্রকৃত ব্যক্তির পরিচয় যাচাই করে না।</small>
       </form>
     </section>
   );
