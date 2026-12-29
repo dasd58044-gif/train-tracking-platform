@@ -170,7 +170,7 @@ export default function TrackingClient() {
                 <span>{report.report_type === "at_station" ? "ট্রেনটি এই স্টেশনে আছে" : report.report_type === "departed" ? "ট্রেনটি এই স্টেশন ছেড়ে গেছে" : "ট্রেনটি এই স্টেশনের দিকে আসছে"}</span>
               </div>
               <div className="community-report-meta">
-                <b>{report.independent_reporters}টি পৃথক রিপোর্ট-পরিচয়</b>
+                <b>{report.distinct_report_tokens}টি পৃথক রিপোর্ট-পরিচয়</b>
                 <time dateTime={report.last_reported_at}>{new Date(report.last_reported_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" })}</time>
               </div>
             </article>
