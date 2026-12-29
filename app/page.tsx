@@ -29,7 +29,7 @@ export default async function HomePage() {
         <div className="container home-layout home-layout-compact">
           <div className="welcome-copy welcome-copy-compact">
             <span className="eyebrow"><span className="live-dot" /> বাংলাদেশ রেলযাত্রার সহকারী</span>
-            <h1>ট্রেন খুঁজুন,<br /><em>নিশ্চিন্তে যাত্রা করুন।</em></h1>
+            <h1>ট্রেন খুঁজুন,<br /><em>পরিকল্পনা করে যাত্রা করুন।</em></h1>
             <p>শুধু ট্রেনের নাম বা নম্বর লিখুন। ট্রেনের রুট, স্টপেজ ও সময়সূচির বিস্তারিত এক জায়গায় দেখুন।</p>
             <div className="welcome-points">
               <span>✓ সহজ অনুসন্ধান</span>
