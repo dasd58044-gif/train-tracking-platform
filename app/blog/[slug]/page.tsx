@@ -53,5 +53,5 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: article.faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) }
   ];
 
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} /><main className="blog-page container"><BlogArticleView article={article} /></main></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} /><section className="blog-page container"><BlogArticleView article={article} /></section></>;
 }
