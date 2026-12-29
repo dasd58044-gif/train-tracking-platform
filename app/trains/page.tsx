@@ -7,6 +7,7 @@ export const metadata: Metadata = {
 };
 
 import Link from "next/link";
+import TrainSearchForm from "@/components/trains/train-search-form";
 import AdSlot from "@/components/ads/ad-slot";
 import { getPublicAdPlacement } from "@/lib/ads/public";
 import { getPublicSupabase } from "@/lib/supabase/server-public";
@@ -32,6 +33,8 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
   const routeTo = sanitize(to);
   const supabase = getPublicSupabase();
   const ad = await getPublicAdPlacement("train_results_bottom");
+  const stationResult = supabase ? await supabase.from("stations").select("station_code,name_bn,name_en").eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [] };
+  const stationOptions = stationResult.data ?? [];
   let trains: any[] = [];
   let status: "connected" | "not-configured" | "query-error" = "not-configured";
   let routeMessage = "";
@@ -99,17 +102,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
           <p className="inner-lead">ট্রেনের নাম, নম্বর, যাত্রার রুট ও তারিখ দিয়ে খুঁজুন।</p></div>
         <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>যাচাইকৃত ট্রেন রেকর্ড</span></div>
       </div>
-      <form action="/trains" method="get" className="directory-search">
-        <label htmlFor="train-query">ট্রেনের নাম বা নম্বর</label>
-        <div className="directory-search-row">
-          <input id="train-query" name="q" defaultValue={query} placeholder="যেমন: তিস্তা বা ৭০৭" />
-          <input name="from" defaultValue={routeFrom} placeholder="শুরুর স্টেশন" aria-label="শুরুর স্টেশন" />
-          <input name="to" defaultValue={routeTo} placeholder="গন্তব্য স্টেশন" aria-label="গন্তব্য স্টেশন" />
-          <input name="date" type="date" defaultValue={date} aria-label="যাত্রার তারিখ" />
-          <button className="button button-primary" type="submit">অনুসন্ধান</button>
-          {(query || routeFrom || routeTo || date) ? <Link className="button button-quiet" href="/trains">মুছুন</Link> : null}
-        </div>
-      </form>
+      <TrainSearchForm query={query} from={routeFrom} to={routeTo} date={date} stations={stationOptions} />
       {status === "not-configured" ? <div className="empty-state"><h2>ডেটাবেজ সংযোগ পাওয়া যায়নি</h2><p>Supabase public environment configuration যাচাই করুন।</p></div> : null}
       {status === "query-error" ? <div className="empty-state"><h2>ট্রেনের তথ্য লোড করা যায়নি</h2><p>ডেটাবেজের public read policy ও migration যাচাই প্রয়োজন।</p></div> : null}
       {routeMessage ? <p className="data-disclaimer"><strong>রুট অনুসন্ধান</strong><span>{routeMessage}</span></p> : null}
