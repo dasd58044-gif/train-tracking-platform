@@ -11,16 +11,26 @@ type TrainOption = {
   destination_name: string;
 };
 
+function normalizeSearchText(value: string) {
+  return value
+    .normalize("NFKC")
+    .replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
+    .toLocaleLowerCase()
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
 export default function TrainQuickSearch({ trains }: { trains: TrainOption[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const matches = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
+    const q = normalizeSearchText(query);
     if (!q) return [];
     return trains.filter((train) =>
       [train.train_code, train.name_bn, train.name_en].some((value) =>
-        value.toLocaleLowerCase().includes(q)
+        normalizeSearchText(value).includes(q)
       )
     ).slice(0, 7);
   }, [query, trains]);
@@ -31,16 +41,43 @@ export default function TrainQuickSearch({ trains }: { trains: TrainOption[] }) 
   }
 
   function submit() {
-    const q = query.trim().toLocaleLowerCase();
+    const q = normalizeSearchText(query);
     if (!q) return;
     const exact = trains.find((train) =>
       [train.train_code, train.name_bn, train.name_en].some(
-        (value) => value.toLocaleLowerCase() === q
+        (value) => normalizeSearchText(value) === q
       )
     );
     if (exact) go(exact);
     else if (matches.length === 1) go(matches[0]);
-    else setOpen(true);
+    else if (matches.length > 1) {
+      setOpen(true);
+      setActiveIndex(0);
+    } else setOpen(true);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (event.key === "ArrowDown" && matches.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex((index) => (index + 1) % matches.length);
+      return;
+    }
+    if (event.key === "ArrowUp" && matches.length) {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex((index) => (index - 1 + matches.length) % matches.length);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (open && matches[activeIndex]) go(matches[activeIndex]);
+      else submit();
+    }
   }
 
   return (
@@ -51,24 +88,32 @@ export default function TrainQuickSearch({ trains }: { trains: TrainOption[] }) 
         <input
           id="home-train-search"
           value={query}
-          onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+          onChange={(event) => { setQuery(event.target.value); setOpen(true); setActiveIndex(0); }}
           onFocus={() => setOpen(true)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") { event.preventDefault(); submit(); }
-            if (event.key === "Escape") setOpen(false);
-          }}
+          onKeyDown={handleKeyDown}
           placeholder="যেমন: রংপুর এক্সপ্রেস অথবা ৭৭১"
           autoComplete="off"
           role="combobox"
+          aria-autocomplete="list"
           aria-expanded={open && matches.length > 0}
           aria-controls="train-quick-results"
+          aria-activedescendant={open && matches[activeIndex] ? `train-result-${matches[activeIndex].train_code}` : undefined}
         />
         <button type="button" onClick={submit} disabled={!query.trim()}>খুঁজুন</button>
       </div>
       {open && query.trim() ? (
         <div className="quick-search-results" id="train-quick-results" role="listbox">
-          {matches.length ? matches.map((train) => (
-            <button type="button" role="option" aria-selected="false" key={train.train_code} onClick={() => go(train)}>
+          {matches.length ? matches.map((train, index) => (
+            <button
+              type="button"
+              role="option"
+              id={`train-result-${train.train_code}`}
+              aria-selected={index === activeIndex}
+              className={index === activeIndex ? "active" : undefined}
+              key={train.train_code}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => go(train)}
+            >
               <span className="quick-result-icon">🚆</span>
               <span className="quick-result-main"><strong>{train.name_bn}</strong><small>{train.name_en} · {train.train_code}</small></span>
               <span className="quick-result-route">{train.origin_name} → {train.destination_name}</span>
