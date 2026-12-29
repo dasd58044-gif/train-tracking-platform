@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(16);
 
 select ok(has_table_privilege('anon', 'public.stations', 'select'),
   'anonymous users can read the public station directory');
@@ -13,6 +13,12 @@ select ok(not has_table_privilege('anon', 'public.location_observations', 'selec
   'anonymous users cannot access raw tracking observations');
 select ok(not has_table_privilege('authenticated', 'public.location_observations', 'select,insert,update,delete'),
   'authenticated users cannot access raw tracking observations');
+select ok(not has_table_privilege('anon', 'public.passenger_train_reports', 'select,insert,update,delete'),
+  'anonymous users cannot read or write raw passenger reports');
+select ok(not has_table_privilege('authenticated', 'public.passenger_train_reports', 'select,insert,update,delete'),
+  'authenticated users cannot read or write raw passenger reports');
+select ok(has_table_privilege('anon', 'public.public_train_report_consensus', 'select'),
+  'anonymous users can read only the aggregated community consensus view');
 
 select ok(not has_table_privilege('anon', 'public.tracking_sources', 'select,insert,update,delete'),
   'anonymous users cannot access tracking source configuration');
