@@ -1,37 +1,43 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How RailBondhu handles website data, advertising and privacy.",
-  robots: { index: false, follow: true },
+  title: "গোপনীয়তা নীতি",
+  description: "TrainBondhu কী ধরনের তথ্য প্রক্রিয়া করতে পারে এবং গোপনীয়তা কীভাবে বিবেচনা করে।",
 };
 
 export default function PrivacyPage() {
   return (
     <article className="container inner-page legal-page">
       <span className="section-kicker">PRIVACY & TRANSPARENCY</span>
-      <h1>Privacy Policy</h1>
-      <p className="inner-lead">Draft policy for review before public launch. Replace the contact placeholder and confirm every statement against the final hosting, analytics and advertising configuration.</p>
-
-      <h2>Information we process</h2>
-      <p>Public train and station searches do not currently require a passenger account. The site may process ordinary technical request information through its hosting, security and database providers. Administrative sign-in information is processed to protect the management area.</p>
-
-      <h2>Location and live tracking</h2>
-      <p>The current station search does not ask for precise device location. Train location shown by the platform, when available, is sourced from an authorized railway or tracking provider and is not the passenger's personal location. Any future passenger location-sharing feature must be opt-in, explain its purpose and provide a clear way to stop sharing.</p>
-
-      <h2>Advertising and cookies</h2>
-      <p>Advertising placements may use clearly labelled custom advertisements. A custom advertisement may link to an external advertiser and load an image from its HTTPS host, which can receive ordinary connection metadata. Custom advertisement images may be requested from the advertiser's HTTPS host, which can receive ordinary connection metadata.</p>
-      <p>Do not enable advertising until the advertiser, destination URL, creative rights, privacy disclosures and applicable legal requirements have been reviewed.</p>
-
-      <h2>Data accuracy and sources</h2>
-      <p>Schedules, station details and live positions should display their source, verification status and update time. The platform must distinguish official, estimated, stale, demo and user-reported information. We do not intentionally present demo or estimated information as an official live train position.</p>
-
-      <h2>Security and retention</h2>
-      <p>Administrative access is role-controlled. Privileged credentials are kept server-side. Retention periods, hosting logs, backups and provider processing must be documented by the operator before launch and reviewed periodically.</p>
-
-      <h2>Your choices and contact</h2>
-      <p>For privacy questions or data requests, contact: [Add the verified privacy contact email before launch]. Do not publish this policy until the operator has reviewed the actual data flows, providers, retention periods and applicable legal requirements.</p>
-      <p className="privacy-note">Last reviewed: 29 December 2026 · Draft, not legal advice.</p>
+      <h1>গোপনীয়তা নীতি</h1>
+      <p className="inner-lead">এই নীতিটি TrainBondhu-র সম্ভাব্য ডেটা-প্রবাহ সম্পর্কে একটি প্রকাশযোগ্য খসড়া নয়, বরং বাস্তবায়নের আগে পূরণ ও যাচাই করার জন্য একটি নীতিমালা-খসড়া। অপারেটরকে হোস্টিং, ডেটাবেস, লগ, অ্যানালিটিক্স, বিজ্ঞাপন ও যোগাযোগ ব্যবস্থার প্রকৃত কনফিগারেশনের সঙ্গে প্রতিটি বক্তব্য মিলিয়ে নিতে হবে।</p>
+      <h2>১. আমরা কী তথ্য প্রক্রিয়া করতে পারি</h2>
+      <p>সাধারণ ট্রেন বা স্টেশন অনুসন্ধানের জন্য অ্যাকাউন্ট প্রয়োজন না হলে আমরা অপ্রয়োজনীয় পরিচয়-তথ্য চাইব না। ওয়েবসাইট চালানো, নিরাপত্তা, ত্রুটি শনাক্তকরণ ও অপব্যবহার প্রতিরোধে হোস্টিং বা নিরাপত্তা সেবাদাতা IP address, request time, browser/device information এবং server log-এর মতো প্রযুক্তিগত তথ্য প্রক্রিয়া করতে পারে। কোন তথ্য বাস্তবে সংগ্রহ হয়, তা প্রকাশের আগে অপারেটরকে যাচাই করে এখানে নির্দিষ্ট করতে হবে।</p>
+      <p>যোগাযোগ ফর্ম বা ইমেইলে কেউ নিজে থেকে নাম, ইমেইল বা বার্তার তথ্য দিলে সেই তথ্য প্রশ্নের উত্তর, অভিযোগ পর্যালোচনা বা সংশোধনের কাজে ব্যবহৃত হতে পারে। অপ্রয়োজনীয় ব্যক্তিগত বা সংবেদনশীল তথ্য পাঠাবেন না।</p>
+      <h2>২. কুকি, অ্যানালিটিক্স ও তৃতীয় পক্ষ</h2>
+      <p>হোস্টিং, নিরাপত্তা, পছন্দ সংরক্ষণ, ট্রাফিক পরিমাপ বা বিজ্ঞাপন সেবায় কুকি বা অনুরূপ প্রযুক্তি ব্যবহৃত হতে পারে। কোন সেবা সক্রিয় আছে, কী ধরনের কুকি ব্যবহৃত হয়, কতদিন থাকে এবং ব্যবহারকারী কীভাবে পছন্দ নিয়ন্ত্রণ করবেন—এসব তথ্য বাস্তব কনফিগারেশন দেখে যোগ করতে হবে। চালু না থাকা কোনো সেবাকে চালু আছে বলে এই নীতিতে উল্লেখ করা যাবে না।</p>
+      <p>ভবিষ্যতে Google AdSense বা অন্য বিজ্ঞাপন সেবা যুক্ত হলে সংশ্লিষ্ট বিজ্ঞাপন-প্রযুক্তি, ব্যক্তিগতকৃত বিজ্ঞাপন, কুকি/স্থানীয় স্টোরেজ, সম্মতি ব্যবস্থাপনা এবং প্রযোজ্য অঞ্চলের disclosure সঠিকভাবে বর্ণনা করতে হবে। বিজ্ঞাপনদাতার নীতি ও গোপনীয়তা-সংক্রান্ত শর্তও প্রযোজ্য হতে পারে।</p>
+      <h2>৩. অবস্থান ও ট্রেন ট্র্যাকিং</h2>
+      <p>যাত্রীর সুনির্দিষ্ট ডিভাইস-অবস্থান সংগ্রহ করা হলে তা চালুর আগে স্পষ্ট উদ্দেশ্য, প্রয়োজনীয়তা, সম্মতি, সংরক্ষণকাল এবং বন্ধ করার পদ্ধতি জানাতে হবে। কোনো ট্রেনের অবস্থান-তথ্য যাত্রীর ব্যক্তিগত অবস্থান নয়। ট্রেনের অবস্থানকে লাইভ বলা যাবে কেবল অনুমোদিত ও যাচাইকৃত উৎস থেকে তথ্য পাওয়া গেলে এবং আপডেটের সময়/সীমাবদ্ধতা দেখানো হলে।</p>
+      <h2>৪. তথ্য কেন ব্যবহার করা হয়</h2>
+      <ul>
+        <li>ওয়েবসাইট ও অনুসন্ধান-সুবিধা পরিচালনা করতে;</li>
+        <li>নিরাপত্তা, ত্রুটি শনাক্তকরণ ও অপব্যবহার প্রতিরোধে;</li>
+        <li>ব্যবহারকারীর পাঠানো প্রশ্ন বা অভিযোগের উত্তর দিতে;</li>
+        <li>আইনগতভাবে প্রয়োজন হলে প্রযোজ্য অনুরোধ মোকাবিলা করতে;</li>
+        <li>সক্রিয় করা হলে, যথাযথ disclosure ও সম্মতির ভিত্তিতে পরিমাপ বা বিজ্ঞাপন পরিচালনা করতে।</li>
+      </ul>
+      <h2>৫. তথ্য শেয়ার ও সেবা প্রদানকারী</h2>
+      <p>হোস্টিং, ডেটাবেস, নিরাপত্তা, ইমেইল বা অ্যানালিটিক্স সেবাদাতার সঙ্গে প্রয়োজনীয় তথ্য প্রক্রিয়াকরণ হতে পারে। কোন কোন provider ব্যবহৃত হচ্ছে, তারা কোথায় তথ্য প্রক্রিয়া করে এবং কী চুক্তি/সুরক্ষা প্রযোজ্য—অপারেটরকে তা যাচাই করে প্রকাশ করতে হবে। আইনগত বাধ্যবাধকতা বা সেবার নিরাপত্তার প্রয়োজন ছাড়া ব্যক্তিগত তথ্য বিক্রি বা অপ্রাসঙ্গিকভাবে প্রকাশ করা হবে না।</p>
+      <h2>৬. সংরক্ষণ ও নিরাপত্তা</h2>
+      <p>প্রয়োজনের বেশি সময় ব্যক্তিগত তথ্য রাখা উচিত নয়। লগ, ব্যাকআপ, যোগাযোগের বার্তা ও প্রশাসনিক অ্যাকাউন্টের জন্য পৃথক সংরক্ষণকাল নির্ধারণ করে বাস্তবে প্রয়োগ করতে হবে। প্রশাসনিক প্রবেশাধিকার সীমিত রাখা, শক্তিশালী authentication, server-side secret management, নিয়মিত আপডেট এবং ব্যাকআপ সুরক্ষা বজায় রাখতে হবে। কোনো নিরাপত্তা ব্যবস্থা সম্পূর্ণ ঝুঁকিমুক্ত হওয়ার নিশ্চয়তা দেয় না।</p>
+      <h2>৭. ব্যবহারকারীর অনুরোধ</h2>
+      <p>প্রযোজ্য আইন অনুযায়ী কোনো ব্যক্তি নিজের তথ্য সম্পর্কে জানতে, সংশোধন করতে বা মুছে ফেলার অনুরোধ করতে পারেন। অনুরোধকারীর পরিচয় ও অধিকার যথাযথভাবে যাচাই করে, আইনগত সংরক্ষণ-দায় থাকলে তা বিবেচনা করে ব্যবস্থা নিতে হবে। যোগাযোগের যাচাইকৃত ঠিকানা প্রকাশের আগে এখানে যোগ করতে হবে।</p>
+      <h2>৮. শিশু ও অপ্রাপ্তবয়স্ক ব্যবহারকারী</h2>
+      <p>TrainBondhu সাধারণ যাত্রী-তথ্য সাইট। অপ্রাপ্তবয়স্কদের কাছ থেকে অপ্রয়োজনীয় ব্যক্তিগত তথ্য সংগ্রহের উদ্দেশ্য নেই। কোনো ফিচার শিশু বা কিশোরের ব্যক্তিগত তথ্য চাইলে তা চালুর আগে অভিভাবক-সম্মতি ও প্রযোজ্য আইনগত শর্ত যাচাই করতে হবে।</p>
+      <h2>৯. নীতির পরিবর্তন ও যোগাযোগ</h2>
+      <p>সেবা, provider বা আইন পরিবর্তিত হলে নীতিটি হালনাগাদ করা হবে। গোপনীয়তা-সংক্রান্ত প্রশ্ন বা অনুরোধের জন্য <a href="/contact">যোগাযোগ পেজ</a> দেখুন।</p>
+      <p className="privacy-note">সর্বশেষ হালনাগাদ: ২৯ ডিসেম্বর ২০২৬ · প্রকাশের আগে প্রকৃত ডেটা-প্রবাহ, provider, সংরক্ষণকাল ও সম্মতি-ব্যবস্থা যাচাই করা আবশ্যক।</p>
     </article>
   );
 }
