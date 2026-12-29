@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getPublicSupabase } from "@/lib/supabase/server-public";
 import AdSlot from "@/components/ads/ad-slot";
 import { getPublicAdPlacement } from "@/lib/ads/public";
+import PassengerTrainReport from "@/components/tracking/passenger-train-report";
 
 export const metadata: Metadata = { title: "Train Details", robots: { index: false, follow: true } };
 export const dynamic = "force-dynamic";
@@ -21,6 +22,10 @@ export default async function TrainDetailsPage({ params }: Props) {
     .eq("train_code", safeCode).eq("is_published", true).eq("is_active", true).maybeSingle();
   if (error || !train) notFound();
   const ad = await getPublicAdPlacement("train_results_bottom");
+  const { data: reportStations } = await db.from("stations")
+    .select("id,station_code,name_bn,name_en")
+    .eq("is_published", true).eq("is_active", true)
+    .order("name_bn").limit(250);
   const schedules = train.train_schedules ?? [];
   const originName = train.origin_station?.[0]?.name_bn ?? "শুরুর স্টেশন";
   const destinationName = train.destination_station?.[0]?.name_bn ?? "গন্তব্য স্টেশন";
@@ -37,6 +42,7 @@ export default async function TrainDetailsPage({ params }: Props) {
       </div>
       <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>নির্ভরযোগ্য লাইভ GPS/TTMS feed পাওয়া যাচ্ছে না। তাই বর্তমান অবস্থান, গতি বা বিলম্ব অনুমান করে দেখানো হচ্ছে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
     </section>
+    <PassengerTrainReport trainCode={train.train_code} stations={reportStations ?? []} />
     <section className="train-detail-content"><div className="train-detail-main">
       {schedules.length ? schedules.map((schedule: any) => {
         const stops = [...(schedule.schedule_stops ?? [])].sort((a: any,b: any) => a.stop_sequence-b.stop_sequence);
