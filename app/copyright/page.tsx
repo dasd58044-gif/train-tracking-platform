@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "কপিরাইট ও কনটেন্ট অপসারণ",
   description: "TrainBondhu-তে কপিরাইট, লাইসেন্স, অনুমতি ও অপসারণ অনুরোধের নীতি।",
+  robots: { index: false, follow: true },
 };
 
 export default function CopyrightPage() {
