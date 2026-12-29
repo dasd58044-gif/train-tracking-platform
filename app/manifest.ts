@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "RailBondhu — Train Information",
-    short_name: "RailBondhu",
+    name: "TrainBondhu — Train Information",
+    short_name: "TrainBondhu",
     description: "Train schedules, stations, routes and verified live train information.",
     start_url: "/",
     display: "standalone",
