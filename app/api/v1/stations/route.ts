@@ -32,6 +32,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     stations: data ?? [],
-    dataStatus: (data?.length ?? 0) > 0 ? "verified_stations_available" : "no_published_stations",
+    dataStatus: (data?.length ?? 0) > 0 ? "published_stations_available" : "no_published_stations",
   });
 }
