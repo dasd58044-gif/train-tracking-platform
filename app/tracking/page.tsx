@@ -13,7 +13,7 @@ import { getPublicAdPlacement } from "@/lib/ads/public";
 export const dynamic = "force-dynamic";
 
 export default async function TrackingPage() {
-  const ad = await getPublicAdPlacement("tracking_below_map");
+  const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("tracking_below_map")]);
   return (
     <section className="inner-page container">
       <span className="section-kicker">LIVE TRAIN TRACKING</span>
@@ -24,6 +24,7 @@ export default async function TrackingPage() {
       <div style={{ marginTop: 28 }}>
         <TrackingClient />
       </div>
+      <AdSlot placement={middleAd} />
       <AdSlot placement={ad} />
       <p className="privacy-note">
         GPS/TTMS feed না থাকলে শুধু দুই বা ততোধিক স্বাধীন রিপোর্টের সঙ্গে যাচাইকৃত রুটে মিলে যাওয়া কমিউনিটি আপডেট দেখানো হবে। ETA-এর জন্য অতিরিক্ত যাচাইকৃত রেল-দূরত্ব ও গতি প্রয়োজন।
