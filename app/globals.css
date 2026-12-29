@@ -379,3 +379,5 @@ button,a { -webkit-tap-highlight-color: transparent; }
  .timetable-preview-table > div { grid-template-columns:48px minmax(70px,1fr); }
  .timetable-preview-table > div span:nth-child(3),.timetable-preview-table > div span:nth-child(4) { grid-column:2; }
 }
+
+.quick-search-results button.active { background: #eef5ff; outline: 2px solid #c9dcf7; outline-offset: -2px; }
