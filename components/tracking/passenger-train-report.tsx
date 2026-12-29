@@ -39,6 +39,8 @@ export default function PassengerTrainReport({
       const response = await fetch(`/api/v1/tracking/reports?trainCode=${encodeURIComponent(trainCode)}`, { cache: "no-store" });
       const payload = await response.json();
       if (response.ok) setReports(payload.reports ?? []);
+    } catch {
+      // Keep the form usable even when the public community feed is temporarily unavailable.
     } finally {
       setLoadingReports(false);
     }
