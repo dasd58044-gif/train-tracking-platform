@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { BlogArticle } from "@/lib/blog/articles";
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value + "T00:00:00+06:00"));
+  return new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(value + "T00:00:00+06:00"));
 }
 
 export default function BlogArticleView({ article }: { article: BlogArticle }) {
