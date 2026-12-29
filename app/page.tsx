@@ -7,7 +7,7 @@ import TrainQuickSearch from "@/components/trains/train-quick-search";
 const shortcuts = [
   { icon: "🚆", title: "ট্রেন খুঁজুন", detail: "নাম বা নম্বর দিয়ে", href: "/trains" },
   { icon: "📍", title: "স্টেশন খুঁজুন", detail: "স্টেশন ও বোর্ড", href: "/stations" },
-  { icon: "🗺️", title: "লাইভ ট্র্যাকিং", detail: "অবস্থান ও আপডেট", href: "/tracking" }
+  { icon: "🗺️", title: "ট্রেনের অবস্থান", detail: "অনুমোদিত উৎসের আপডেট", href: "/tracking" }
 ];
 
 const popularRoutes = [
