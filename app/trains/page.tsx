@@ -48,7 +48,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
         const needle = query.toLocaleLowerCase();
         trains = trains.filter((t: any) => [t.train_code,t.name_en,t.name_bn,t.origin_station?.name_en,t.origin_station?.name_bn,t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(needle)));
       }
-      if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
         const weekday = new Date(date + "T00:00:00Z").getUTCDay();
         trains = trains.filter((t: any) => (t.train_schedules ?? []).some((s: any) =>
           s.operating_days_status === "known" && s.operating_days !== null &&
@@ -96,7 +96,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
     <section className="directory-page container">
       <div className="directory-heading">
         <div><span className="section-kicker">BANGLADESH RAILWAY</span><h1>ট্রেন অনুসন্ধান</h1>
-          <p className="inner-lead">ট্রেনের নাম, নম্বর অথবা যাত্রার শুরু ও শেষ স্টেশন দিয়ে খুঁজুন।</p></div>
+          <p className="inner-lead">ট্রেনের নাম, নম্বর, যাত্রার রুট ও তারিখ দিয়ে খুঁজুন।</p></div>
         <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>যাচাইকৃত ট্রেন রেকর্ড</span></div>
       </div>
       <form action="/trains" method="get" className="directory-search">
