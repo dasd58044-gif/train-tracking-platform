@@ -11,7 +11,7 @@ Bangladesh Railway, Working Time Table No. 54, West Zone, effective 10 March 202
 
 https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-railway/2024/12/59b5aa56840546f1a05b0741b8cca044.pdf
 
-The train 705/706 stop-time tables are on the printed pages XX and XXI (PDF pages 10 and 11; pages are labelled P9 and P10 in extracted text). The summary departure/arrival times are also listed on the first printed page.
+The train 705/706 stop-time tables are on printed pages XX and XXI (PDF pages 10 and 11). The CSV's 46 rows were cross-checked against the station columns and time pairs visible in those two official PDF page images. The summary departure/arrival times are also listed on printed page V. Station display labels use the official Bengali station labels where shown; English labels are normalized transliterations, not a claim that the PDF supplies English names.
 
 ## Import instructions
 
@@ -22,7 +22,7 @@ The train 705/706 stop-time tables are on the printed pages XX and XXI (PDF page
 5. Upload `wtt54-west-705-706-stops.csv` and inspect the preview.
 6. Import as drafts. Do not publish until the route, station spellings, sequence, and time pairs have been reviewed.
 
-The CSV intentionally leaves distance fields blank. No route-distance or ETA claim should be generated from this batch. Train 706 uses `day_offset=1` from the first after-midnight stop onward.
+The CSV intentionally leaves distance fields blank. No route-distance or ETA claim should be generated from this batch. Train 706 uses `day_offset=1` from the first after-midnight stop onward. The station codes are internal identifiers; station codes absent from the current station catalogue will be created as unpublished station drafts during import.
 
 ## Important scope and freshness note
 
