@@ -40,7 +40,7 @@ export default async function TrainDetailsPage({ params }: Props) {
         <div className="train-route-large"><span>{originName}</span><b>⟶</b><span>{destinationName}</span></div>
         <div className="train-detail-tags"><span>{train.train_type === "intercity" ? "আন্তঃনগর" : train.train_type === "commuter" ? "কমিউটার" : train.train_type === "mail" ? "মেইল" : "লোকাল"}</span><span>{train.railway_region === "east" ? "পূর্বাঞ্চল" : train.railway_region === "west" ? "পশ্চিমাঞ্চল" : "অঞ্চল যাচাইাধীন"}</span></div>
       </div>
-      <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>নির্ভরযোগ্য লাইভ GPS/TTMS feed পাওয়া যাচ্ছে না। তাই বর্তমান অবস্থান, গতি বা বিলম্ব অনুমান করে দেখানো হচ্ছে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
+      <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>সরকারি GPS/TTMS feed এখনো সংযুক্ত নয়। নিচে যাত্রীদের রুট-যাচাইকৃত রিপোর্ট পাওয়া গেলে তা আলাদাভাবে দেখানো হবে; অনুমান করে Live অবস্থান দেখানো হবে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
     </section>
     <PassengerTrainReport trainCode={train.train_code} stations={reportStations ?? []} />
     <section className="train-detail-content"><div className="train-detail-main">
