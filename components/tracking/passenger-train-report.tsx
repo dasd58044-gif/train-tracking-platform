@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type StationOption = { id: string; station_code: string; name_bn: string; name_en: string };
 type CommunityReport = {
@@ -50,7 +50,7 @@ export default function PassengerTrainReport({
     return () => window.clearInterval(timer);
   }, [trainCode]);
 
-  async function submitReport(event: React.FormEvent<HTMLFormElement>) {
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
