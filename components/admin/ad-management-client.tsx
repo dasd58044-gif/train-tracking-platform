@@ -43,7 +43,10 @@ const emptyForm: FormState = {
 };
 
 const placementLabels: Record<string, string> = {
-  home_below_routes: "Homepage · popular routes-এর পরে",
+  home_below_search_1: "Homepage · search-এর নিচে · Ad 1",
+  home_below_search_2: "Homepage · search-এর নিচে · Ad 2",
+  home_below_search_3: "Homepage · search-এর নিচে · Ad 3",
+  home_below_routes: "Homepage · legacy placement",
   train_results_bottom: "Train results · ফলাফলের শেষে",
   station_details_bottom: "Station directory · তথ্যের শেষে",
   tracking_below_map: "Live tracking · Map-এর নিচে",
