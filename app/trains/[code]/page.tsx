@@ -21,11 +21,14 @@ export default async function TrainDetailsPage({ params }: Props) {
     .select("id,train_code,name_en,name_bn,train_type,railway_region,source_reference,origin_station:stations!trains_origin_station_id_fkey(name_en,name_bn),destination_station:stations!trains_destination_station_id_fkey(name_en,name_bn),train_schedules(id,departure_time,arrival_time,operating_days,operating_days_status,effective_from,effective_to,schedule_stops(id,stop_sequence,arrival_time,departure_time,day_offset,stop_type,station:stations!schedule_stops_station_id_fkey(station_code,name_en,name_bn)))")
     .eq("train_code", safeCode).eq("is_published", true).eq("is_active", true).maybeSingle();
   if (error || !train) notFound();
+  const communityReportsEnabled = process.env.COMMUNITY_REPORTS_ENABLED === "true";
   const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("train_results_bottom")]);
-  const { data: reportStations } = await db.from("stations")
-    .select("id,station_code,name_bn,name_en")
-    .eq("is_published", true).eq("is_active", true)
-    .order("name_bn").limit(250);
+  const { data: reportStations } = communityReportsEnabled
+    ? await db.from("stations")
+        .select("id,station_code,name_bn,name_en")
+        .eq("is_published", true).eq("is_active", true)
+        .order("name_bn").limit(250)
+    : { data: [] };
   const schedules = train.train_schedules ?? [];
   const originName = train.origin_station?.[0]?.name_bn ?? "শুরুর স্টেশন";
   const destinationName = train.destination_station?.[0]?.name_bn ?? "গন্তব্য স্টেশন";
@@ -40,9 +43,9 @@ export default async function TrainDetailsPage({ params }: Props) {
         <div className="train-route-large"><span>{originName}</span><b>⟶</b><span>{destinationName}</span></div>
         <div className="train-detail-tags"><span>{train.train_type === "intercity" ? "আন্তঃনগর" : train.train_type === "commuter" ? "কমিউটার" : train.train_type === "mail" ? "মেইল" : "লোকাল"}</span><span>{train.railway_region === "east" ? "পূর্বাঞ্চল" : train.railway_region === "west" ? "পশ্চিমাঞ্চল" : "অঞ্চল যাচাইাধীন"}</span></div>
       </div>
-      <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>সরকারি GPS/TTMS feed এখনো সংযুক্ত নয়। নিচে যাত্রীদের রুট-যাচাইকৃত রিপোর্ট পাওয়া গেলে তা আলাদাভাবে দেখানো হবে; অনুমান করে Live অবস্থান দেখানো হবে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
+      <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>সরকারি GPS/TTMS feed এখনো সংযুক্ত নয়। কমিউনিটি রিপোর্ট ফিচার বর্তমানে বন্ধ; অনুমোদিত উৎস ছাড়া কোনো Live অবস্থান দেখানো হবে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
     </section>
-    <PassengerTrainReport trainCode={train.train_code} stations={reportStations ?? []} />
+    {communityReportsEnabled ? <PassengerTrainReport trainCode={train.train_code} stations={reportStations ?? []} /> : <p className="privacy-note">যাত্রীদের কমিউনিটি রিপোর্ট ফিচার বর্তমানে বন্ধ রাখা হয়েছে। গোপনীয়তা, সংরক্ষণকাল ও মানবীয় পর্যালোচনা ব্যবস্থা যাচাই না হওয়া পর্যন্ত রিপোর্ট গ্রহণ বা প্রকাশ করা হবে না।</p>}
     <AdSlot placement={middleAd}/>
     <section className="train-detail-content"><div className="train-detail-main">
       {schedules.length ? schedules.map((schedule: any) => {
