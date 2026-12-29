@@ -21,7 +21,7 @@ export default async function TrainDetailsPage({ params }: Props) {
     .eq("train_code", safeCode).eq("is_published", true).eq("is_active", true).maybeSingle();
   if (error || !train) notFound();
   const ad = await getPublicAdPlacement("train_results_bottom");
-  const schedules = (train.train_schedules ?? []).filter((s: any) => s.schedule_stops?.length);
+  const schedules = train.train_schedules ?? [];
   return <section className="directory-page container">
     <p className="privacy-note"><Link href="/trains">← ট্রেন অনুসন্ধানে ফিরুন</Link></p>
     <div className="directory-heading"><div><span className="section-kicker">TRAIN DETAILS</span><h1>{train.name_bn}</h1><p className="inner-lead">{train.name_en} · ট্রেন নম্বর {train.train_code}</p></div><div className="directory-count"><strong>{train.train_type}</strong><span>{train.railway_region === "east" ? "পূর্বাঞ্চল" : train.railway_region === "west" ? "পশ্চিমাঞ্চল" : "অঞ্চল যাচাইাধীন"}</span></div></div>
@@ -32,8 +32,9 @@ export default async function TrainDetailsPage({ params }: Props) {
     <h2 className="section-title-row">স্টপেজ ও সময়সূচি</h2>
     {schedules.length ? schedules.map((schedule: any) => <article className="directory-card" key={schedule.id}>
       <p>ছাড়ার সময় {fmt(schedule.departure_time)} · পৌঁছানোর সময় {fmt(schedule.arrival_time)}</p>
-      <ol>{[...schedule.schedule_stops].sort((a,b)=>a.stop_sequence-b.stop_sequence).map((stop:any)=><li key={stop.id}>{stop.station?.name_bn ?? stop.station?.name_en ?? "স্টেশন"} · আগমন {fmt(stop.arrival_time)} · ছাড়ে {fmt(stop.departure_time)}{stop.day_offset ? " (পরের দিন)" : ""}</li>)}</ol>
-    </article>) : <div className="empty-state"><h2>সম্পূর্ণ স্টপেজের তথ্য এখনো যাচাইাধীন</h2><p>ট্রেনটির পরিচয় ও যাত্রাপথের প্রাথমিক তথ্য আছে; সরকারি WTT থেকে প্রতিটি স্টেশনের ক্রম ও সময় যাচাই না হওয়া পর্যন্ত স্টপেজ প্রকাশ করা হচ্ছে না।</p></div>}
+      <p className="directory-card-note">কার্যকর: {schedule.effective_from}{schedule.effective_to ? " – "+schedule.effective_to : " থেকে পরবর্তী সংশোধনী পর্যন্ত"} · সাপ্তাহিক চলাচল: {schedule.operating_days_status === "known" ? "নির্ধারিত" : "যাচাইাধীন"}</p>
+      {schedule.schedule_stops?.length ? <ol>{[...schedule.schedule_stops].sort((a:any,b:any)=>a.stop_sequence-b.stop_sequence).map((stop:any)=><li key={stop.id}>{stop.station?.name_bn ?? stop.station?.name_en ?? "স্টেশন"} · আগমন {fmt(stop.arrival_time)} · ছাড়ে {fmt(stop.departure_time)}{stop.day_offset ? " (পরের দিন)" : ""}</li>)}</ol> : <p className="directory-card-note">মধ্যবর্তী স্টেশন ও প্রতিটি স্টপেজের সময় এখনো ডেটাবেজে যাচাই করে যোগ করা হয়নি।</p>}
+    </article>) : <div className="empty-state"><h2>সময়ভিত্তিক তথ্য যাচাইাধীন</h2><p>ট্রেনটির পরিচয় ও প্রাথমিক রুট আছে; সম্পূর্ণ সরকারি সময়সূচি ও চলাচলের দিন যাচাই না হওয়া পর্যন্ত অসম্পূর্ণ তথ্য প্রকাশ করা হচ্ছে না।</p></div>}
     <AdSlot placement={ad}/>
   </section>;
 }
