@@ -101,7 +101,7 @@ export default function PassengerTrainReport({
                 <span>{reportLabels[report.report_type]}</span>
               </div>
               <div className="community-report-meta">
-                <b>{report.independent_reporters} জন স্বাধীন রিপোর্টার</b>
+                <b>{report.distinct_report_tokens} জন স্বাধীন রিপোর্টার</b>
                 <time dateTime={report.last_reported_at}>{new Date(report.last_reported_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" })}</time>
               </div>
             </article>
