@@ -27,7 +27,7 @@ export default async function TrackingPage() {
       <AdSlot placement={middleAd} />
       <AdSlot placement={ad} />
       <p className="privacy-note">
-        GPS/TTMS feed না থাকলে শুধু দুই বা ততোধিক স্বাধীন রিপোর্টের সঙ্গে যাচাইকৃত রুটে মিলে যাওয়া কমিউনিটি আপডেট দেখানো হবে। ETA-এর জন্য অতিরিক্ত যাচাইকৃত রেল-দূরত্ব ও গতি প্রয়োজন।
+        GPS/TTMS feed না থাকলে কোনো লাইভ অবস্থান দেখানো হবে না। কমিউনিটি রিপোর্ট ফিচার বর্তমানে বন্ধ। ETA-এর জন্য যাচাইকৃত রেল-দূরত্ব ও নির্ভরযোগ্য গতির তথ্য প্রয়োজন।
       </p>
     </section>
   );
