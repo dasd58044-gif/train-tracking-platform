@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(18);
 
 select ok(has_table_privilege('anon', 'public.stations', 'select'),
   'anonymous users can read the public station directory');
@@ -19,6 +19,10 @@ select ok(not has_table_privilege('authenticated', 'public.passenger_train_repor
   'authenticated users cannot read or write raw passenger reports');
 select ok(has_table_privilege('anon', 'public.public_train_report_consensus', 'select'),
   'anonymous users can read only the aggregated community consensus view');
+select ok(not has_function_privilege('anon', 'public.submit_passenger_train_report(text,uuid,text,date,text)', 'execute'),
+  'anonymous users cannot directly call the privileged report submission RPC');
+select ok(has_function_privilege('service_role', 'public.submit_passenger_train_report(text,uuid,text,date,text)', 'execute'),
+  'the server-side service role can call the protected report submission RPC');
 
 select ok(not has_table_privilege('anon', 'public.tracking_sources', 'select,insert,update,delete'),
   'anonymous users cannot access tracking source configuration');
