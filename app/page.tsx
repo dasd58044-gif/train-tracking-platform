@@ -18,27 +18,36 @@ const popularRoutes = [
 ];
 
 export default async function HomePage() {
-  const homeAd = await getPublicAdPlacement("home_below_routes");
+  const [homeAd1, homeAd2, homeAd3] = await Promise.all([
+    getPublicAdPlacement("home_below_search_1"),
+    getPublicAdPlacement("home_below_search_2"),
+    getPublicAdPlacement("home_below_search_3"),
+  ]);
   const db = getPublicSupabase();
   const { data: trainRows, error: trainError } = db ? await db.from("trains").select(`train_code,name_bn,name_en,origin_station:stations!trains_origin_station_id_fkey(name_bn),destination_station:stations!trains_destination_station_id_fkey(name_bn)`).eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [], error: null };
   if (trainError) console.error("homepage_train_lookup_failed", { code: trainError.code ?? null, message: trainError.message?.slice(0, 200) ?? null });
-  const trainOptions = (trainRows ?? []).map((train) => ({ train_code: train.train_code, name_bn: train.name_bn, name_en: train.name_en, origin_name: train.origin_station?.[0]?.name_bn ?? "", destination_name: train.destination_station?.[0]?.name_bn ?? "" }));
-  return (
-    <div className="home-shell">
-      <section className="home-hero">
-        <div className="container home-layout">
-          <div className="welcome-copy">
+  const trainOptions = (trainRows ?? []).map((train) => ({ train_code: train.train_code, name_bn: train.name_bn, name_en: train.name_en, origin_name: train.orig      <section className="home-hero home-hero-compact">
+        <div className="container home-layout home-layout-compact">
+          <div className="welcome-copy welcome-copy-compact">
             <span className="eyebrow"><span className="live-dot" /> বাংলাদেশ রেলযাত্রার সহকারী</span>
-            <h1>ট্রেন খুঁজুন,<br /><em>নিশ্চিন্তে যাত্রা করুন।</em></h1>
-            <p>শুধু ট্রেনের নাম বা নম্বর লিখুন। ট্রেনের রুট, স্টপেজ ও সময়সূচির বিস্তারিত এক জায়গায় দেখুন।</p>
-            <div className="welcome-points">
-              <span>✓ সহজ অনুসন্ধান</span>
-              <span>✓ মোবাইল-ফ্রেন্ডলি</span>
-              <span>✓ তথ্যের স্বচ্ছতা</span>
-            </div>
+            <h1>ট্রেন খুঁজুন, <em>সহজে যাত্রা করুন।</em></h1>
+            <p>ট্রেনের নাম বা নম্বর লিখে রুট ও সময়সূচি দেখুন।</p>
           </div>
+          <div className="journey-box journey-box-quick">
+            <div className="journey-heading"><div><span className="mini-label">TRAIN SEARCH</span><h2>আপনার ট্রেনটি খুঁজুন</h2></div><span className="journey-emoji" aria-hidden="true">🚆</span></div>
+            <TrainQuickSearch trains={trainOptions} />
+            <div className="quick-search-secondary"><Link href="/trains">অ্যাডভান্স সার্চ: স্টেশন ও তারিখ দিয়ে খুঁজুন →</Link></div>
+          </div>
+        </div>
+      </section>
 
-          <div className="journey-box journey-box-quick"><div className="journey-heading"><div><span className="mini-label">INSTANT TRAIN LOOKUP</span><h2>আপনার ট্রেনটি খুঁজুন</h2></div><span className="journey-emoji" aria-hidden="true">🚆</span></div><TrainQuickSearch trains={trainOptions} /><div className="quick-search-secondary"><Link href="/trains">অ্যাডভান্স সার্চ: স্টেশন ও তারিখ দিয়ে খুঁজুন →</Link></div></div>
+      <section className="container home-ad-grid" aria-label="বিজ্ঞাপন">
+        <AdSlot placement={homeAd1} />
+        <AdSlot placement={homeAd2} />
+        <AdSlot placement={homeAd3} />
+      </section>
+
+"quick-search-secondary"><Link href="/trains">অ্যাডভান্স সার্চ: স্টেশন ও তারিখ দিয়ে খুঁজুন →</Link></div></div>
         </div>
       </section>
 
@@ -76,8 +85,6 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
-
-      <AdSlot placement={homeAd} />
 
       <section className="container data-note">
         <span className="note-icon">i</span>
