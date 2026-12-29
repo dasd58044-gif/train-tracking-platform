@@ -118,34 +118,8 @@ revoke all on function public.submit_passenger_train_report(text, uuid, text, da
 grant execute on function public.submit_passenger_train_report(text, uuid, text, date, text)
   to service_role;
 
-drop view if exists public.public_train_report_consensus;
-create view public.public_train_report_consensus as
-select
-  r.train_id,
-  t.train_code,
-  t.name_bn as train_name_bn,
-  t.name_en as train_name_en,
-  r.service_date,
-  r.station_id,
-  s.station_code,
-  s.name_bn as station_name_bn,
-  s.name_en as station_name_en,
-  r.report_type,
-  count(distinct r.reporter_hash)::integer as distinct_report_tokens,
-  max(r.reported_at) as last_reported_at,
-  max(r.created_at) as last_received_at
-from public.passenger_train_reports r
-join public.trains t on t.id = r.train_id
-join public.stations s on s.id = r.station_id
-where r.status = 'verified'
-  and r.route_match_status = true
-  and r.created_at > pg_catalog.now() - interval '10 minutes'
-  and t.is_published = true and t.is_active = true
-  and s.is_published = true and s.is_active = true
-group by r.train_id, t.train_code, t.name_bn, t.name_en,
-         r.service_date, r.station_id, s.station_code, s.name_bn, s.name_en, r.report_type
-having count(distinct r.reporter_hash) >= 2;
+alter view public.public_train_report_consensus
+  rename column independent_reporters to distinct_report_tokens;
 
-grant select on public.public_train_report_consensus to anon, authenticated;
 comment on view public.public_train_report_consensus is
   'Public aggregate of human-reviewed reports. Distinct report tokens are pseudonymous technical identifiers, not verified real-world identities.';
