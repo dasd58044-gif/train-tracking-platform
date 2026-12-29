@@ -53,8 +53,8 @@ export default async function StationsPage({ searchParams }: { searchParams: Sea
       {stations.length > 0 ? <div className="directory-grid">{stations.map((station: any) => (
         <article className="directory-card" key={station.id}>
           <div className="directory-card-top"><span className="directory-code">{station.station_code}</span><span className="demo-tag">WTT 54</span></div>
-          <h2>{station.name_bn}</h2><p>{station.name_en}{station.city ? ` · ${station.city}` : ""}</p>
-          <span className="directory-card-note">{station.district ?? station.division ?? "বাংলাদেশ রেলওয়ে স্টেশন"}</span>
+          <h2><Link href={`/stations/${encodeURIComponent(station.station_code)}`}>{station.name_bn}</Link></h2><p>{station.name_en}{station.city ? ` · ${station.city}` : ""}</p>
+          <span className="directory-card-note">{station.district ?? station.division ?? "বাংলাদেশ রেলওয়ে স্টেশন"}</span><Link className="button button-quiet" href={`/stations/${encodeURIComponent(station.station_code)}`}>স্টেশনের বিস্তারিত</Link>
         </article>
       ))}</div> : null}
       <AdSlot placement={ad} />
