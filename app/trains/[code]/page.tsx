@@ -26,7 +26,7 @@ export default async function TrainDetailsPage({ params }: Props) {
     <p className="privacy-note"><Link href="/trains">← ট্রেন অনুসন্ধানে ফিরুন</Link></p>
     <div className="directory-heading"><div><span className="section-kicker">TRAIN DETAILS</span><h1>{train.name_bn}</h1><p className="inner-lead">{train.name_en} · ট্রেন নম্বর {train.train_code}</p></div><div className="directory-count"><strong>{train.train_type}</strong><span>{train.railway_region === "east" ? "পূর্বাঞ্চল" : train.railway_region === "west" ? "পশ্চিমাঞ্চল" : "অঞ্চল যাচাইাধীন"}</span></div></div>
     <article className="directory-card">
-      <h2>যাত্রাপথ</h2><p>{train.origin_station?.name_bn ?? "—"} → {train.destination_station?.name_bn ?? "—"}</p>
+      <h2>যাত্রাপথ</h2><p>{train.origin_station?.[0]?.name_bn ?? "—"} → {train.destination_station?.[0]?.name_bn ?? "—"}</p>
       <p className="directory-card-note">উৎস: {train.source_reference ?? "উৎসের বিস্তারিত যাচাইাধীন"}</p>
     </article>
     <h2 className="section-title-row">স্টপেজ ও সময়সূচি</h2>
