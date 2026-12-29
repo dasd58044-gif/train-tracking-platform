@@ -16,9 +16,10 @@ export async function GET() {
 
   const supabase = createClient(url, key);
   const { data, error } = await supabase
-    .from("stations")
+    .from("trains")
     .select("id")
-    .eq("is_demo", true)
+    .eq("is_published", true)
+    .eq("is_active", true)
     .limit(1);
 
   if (error) {
@@ -41,7 +42,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     stage: "database_query",
-    message: "Supabase connection and demo-row read succeeded.",
-    demoStationReadable: (data?.length ?? 0) > 0,
+    message: "Supabase connection and published-train read succeeded.",
+    publishedTrainReadable: (data?.length ?? 0) > 0,
   });
 }
