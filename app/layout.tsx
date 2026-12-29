@@ -19,12 +19,12 @@ const siteBase = getSiteBase();
 export const metadata: Metadata = {
   metadataBase: siteBase,
   title: {
-    default: "RailBondhu — Train Schedules & Tracking",
-    template: "%s | RailBondhu"
+    default: "TrainBondhu — Train Schedules & Tracking",
+    template: "%s | TrainBondhu"
   },
   description:
     "Find train schedules, railway stations, routes and verified live train information. সহজে ট্রেন ও স্টেশনের তথ্য খুঁজুন।",
-  applicationName: "RailBondhu",
+  applicationName: "TrainBondhu",
   category: "travel",
   alternates: siteBase ? { canonical: "/" } : undefined,
   robots: {
@@ -40,15 +40,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "RailBondhu",
-    title: "RailBondhu — Train Schedules & Tracking",
+    siteName: "TrainBondhu",
+    title: "TrainBondhu — Train Schedules & Tracking",
     description: "Train schedules, stations, routes and verified train tracking.",
     locale: "bn_BD",
     url: siteBase?.toString()
   },
   twitter: {
     card: "summary_large_image",
-    title: "RailBondhu — Train Schedules & Tracking",
+    title: "TrainBondhu — Train Schedules & Tracking",
     description: "Train schedules, stations, routes and verified train tracking."
   },
   manifest: "/manifest.webmanifest",
@@ -75,10 +75,10 @@ export default function RootLayout({
         <SiteStructuredData />
         <header className="site-header">
           <div className="container header-inner">
-            <Link className="brand" href="/" aria-label="RailBondhu home">
-              <span className="brand-mark">র</span>
+            <Link className="brand" href="/" aria-label="TrainBondhu home">
+              <span className="brand-mark">ট</span>
               <span>
-                <strong>RailBondhu</strong>
+                <strong>TrainBondhu</strong>
                 <small>বাংলাদেশ রেল তথ্য</small>
               </span>
             </Link>
@@ -98,7 +98,7 @@ export default function RootLayout({
         <footer className="site-footer">
           <div className="container footer-inner">
             <div>
-              <strong>RailBondhu</strong>
+              <strong>TrainBondhu</strong>
               <p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p>
             </div>
             <span>তথ্যের নির্ভুলতা ও যাত্রীর গোপনীয়তা আমাদের অগ্রাধিকার। <Link href="/privacy">Privacy Policy</Link></span>
