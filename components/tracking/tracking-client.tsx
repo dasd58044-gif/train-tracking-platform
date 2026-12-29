@@ -179,7 +179,7 @@ export default function TrackingClient() {
         </section>
       ) : null}
 
-      {selectedStation ? (
+      {selectedStation && ((selectedStation.latitude !== null && selectedStation.longitude !== null) || trains.length > 0) ? (
         <LiveTrainMap
           station={{ nameBn: selectedStation.name_bn, latitude: selectedStation.latitude, longitude: selectedStation.longitude }}
           trains={trains.map((item) => ({
@@ -190,6 +190,11 @@ export default function TrackingClient() {
             etaMinutes: item.etaMinutes,
           }))}
         />
+      ) : selectedStation ? (
+        <div className="empty-state">
+          <h2>এই স্টেশনের মানচিত্রের স্থানাঙ্ক যাচাই বাকি</h2>
+          <p>কমিউনিটি রিপোর্ট দেখা যাবে, কিন্তু নির্ভুল স্থানাঙ্ক না পাওয়া পর্যন্ত মানচিত্রে কোনো কৃত্রিম পিন দেখানো হবে না।</p>
+        </div>
       ) : null}
 
       {trains.map((item) => (
