@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "গোপনীয়তা নীতি",
   description: "TrainBondhu কী ধরনের তথ্য প্রক্রিয়া করতে পারে এবং গোপনীয়তা কীভাবে বিবেচনা করে।",
+  robots: { index: false, follow: true },
 };
 
 export default function PrivacyPage() {
