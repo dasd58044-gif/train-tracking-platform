@@ -1,6 +1,8 @@
 import Link from "next/link";
 import AdSlot from "@/components/ads/ad-slot";
 import { getPublicAdPlacement } from "@/lib/ads/public";
+import { getPublicSupabase } from "@/lib/supabase/server-public";
+import TrainQuickSearch from "@/components/trains/train-quick-search";
 
 const shortcuts = [
   { icon: "🚆", title: "ট্রেন খুঁজুন", detail: "নাম বা নম্বর দিয়ে", href: "/trains" },
@@ -17,6 +19,10 @@ const popularRoutes = [
 
 export default async function HomePage() {
   const homeAd = await getPublicAdPlacement("home_below_routes");
+  const db = getPublicSupabase();
+  const { data: trainRows, error: trainError } = db ? await db.from("trains").select(`train_code,name_bn,name_en,origin_station:stations!trains_origin_station_id_fkey(name_bn),destination_station:stations!trains_destination_station_id_fkey(name_bn)`).eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [], error: null };
+  if (trainError) console.error("homepage_train_lookup_failed", { code: trainError.code ?? null, message: trainError.message?.slice(0, 200) ?? null });
+  const trainOptions = (trainRows ?? []).map((train) => ({ train_code: train.train_code, name_bn: train.name_bn, name_en: train.name_en, origin_name: train.origin_station?.[0]?.name_bn ?? "", destination_name: train.destination_station?.[0]?.name_bn ?? "" }));
   return (
     <div className="home-shell">
       <section className="home-hero">
@@ -24,7 +30,7 @@ export default async function HomePage() {
           <div className="welcome-copy">
             <span className="eyebrow"><span className="live-dot" /> বাংলাদেশ রেলযাত্রার সহকারী</span>
             <h1>ট্রেন খুঁজুন,<br /><em>নিশ্চিন্তে যাত্রা করুন।</em></h1>
-            <p>ট্রেনের সময়সূচি, রুট ও স্টেশনের তথ্য—সবকিছু এক জায়গায়, সহজ বাংলায়।</p>
+            <p>শুধু ট্রেনের নাম বা নম্বর লিখুন। ট্রেনের রুট, স্টপেজ ও সময়সূচির বিস্তারিত এক জায়গায় দেখুন।</p>
             <div className="welcome-points">
               <span>✓ সহজ অনুসন্ধান</span>
               <span>✓ মোবাইল-ফ্রেন্ডলি</span>
@@ -32,40 +38,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="journey-box">
-            <div className="journey-heading">
-              <div>
-                <span className="mini-label">আপনার যাত্রা পরিকল্পনা</span>
-                <h2>কোথায় যাবেন?</h2>
-              </div>
-              <span className="journey-emoji" aria-hidden="true">🚆</span>
-            </div>
-            <form action="/trains" method="get" className="journey-form">
-              <div className="station-fields">
-                <label className="station-field">
-                  <span className="field-icon origin-icon" />
-                  <span className="field-content">
-                    <small>যাত্রা শুরু</small>
-                    <input name="from" placeholder="কোন স্টেশন থেকে?" autoComplete="off" />
-                  </span>
-                </label>
-                <div className="station-connector"><span /></div>
-                <label className="station-field">
-                  <span className="field-icon destination-icon" />
-                  <span className="field-content">
-                    <small>গন্তব্য</small>
-                    <input name="to" placeholder="কোথায় যাবেন?" autoComplete="off" />
-                  </span>
-                </label>
-              </div>
-              <label className="date-field">
-                <span>যাত্রার তারিখ</span>
-                <input name="date" type="date" />
-              </label>
-              <button className="search-button" type="submit"><span>ট্রেন খুঁজুন</span><b>→</b></button>
-            </form>
-            <p className="search-hint">শুরু ও গন্তব্য লিখে অনুসন্ধান করুন।</p>
-          </div>
+          <div className="journey-box journey-box-quick"><div className="journey-heading"><div><span className="mini-label">INSTANT TRAIN LOOKUP</span><h2>আপনার ট্রেনটি খুঁজুন</h2></div><span className="journey-emoji" aria-hidden="true">🚆</span></div><TrainQuickSearch trains={trainOptions} /><div className="quick-search-secondary"><Link href="/trains">অ্যাডভান্স সার্চ: স্টেশন ও তারিখ দিয়ে খুঁজুন →</Link></div></div>
         </div>
       </section>
 
@@ -110,9 +83,9 @@ export default async function HomePage() {
         <span className="note-icon">i</span>
         <div>
           <strong>নির্ভরযোগ্য তথ্য, স্বচ্ছভাবে</strong>
-          <p>এই মুহূর্তে অফিসিয়াল সময়সূচি বা লাইভ লোকেশন ডেটা সংযুক্ত হয়নি। যাচাইকৃত উৎস যুক্ত হওয়ার আগে কোনো ট্রেনের সময় বা অবস্থান অনুমান করে দেখানো হবে না।</p>
+          <p>বাংলাদেশ রেলওয়ের প্রকাশিত WTT No. 54 (১০ মার্চ ২০২৫) থেকে প্রাথমিক ট্রেন ও স্টেশন তথ্য যুক্ত করা হয়েছে। সব ট্রেন, মধ্যবর্তী স্টপেজ এবং পরবর্তী সংশোধনী ধাপে ধাপে যাচাই করে যুক্ত করা হচ্ছে। লাইভ লোকেশন ফিড এখনো সংযুক্ত হয়নি।</p>
         </div>
-        <span className="note-tag">তথ্য সংযোগের কাজ চলছে</span>
+        <span className="note-tag">প্রাথমিক তথ্য যুক্ত হয়েছে</span>
       </section>
     </div>
   );

@@ -15,6 +15,15 @@ type Station = {
   longitude: number | null;
 };
 
+type CommunityReport = {
+  train_code: string;
+  train_name_bn: string;
+  station_name_bn: string;
+  report_type: "at_station" | "departed" | "approaching";
+  independent_reporters: number;
+  last_reported_at: string;
+};
+
 type TrackingTrain = {
   train: { id: string; code: string; nameEn: string; nameBn: string; runStatus: string; serviceDate: string };
   position: { latitude: number; longitude: number; observedAt: string; ageMinutes: number; confidence: number | null };
@@ -30,6 +39,7 @@ export default function TrackingClient() {
   const [stationId, setStationId] = useState("");
   const [stationQuery, setStationQuery] = useState("");
   const [trains, setTrains] = useState<TrackingTrain[]>([]);
+  const [communityReports, setCommunityReports] = useState<CommunityReport[]>([]);
   const [stationLoading, setStationLoading] = useState(true);
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [message, setMessage] = useState("প্রথমে একটি যাচাইকৃত স্টেশন নির্বাচন করুন।");
@@ -93,6 +103,7 @@ export default function TrackingClient() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message ?? payload.error ?? "ট্র্যাকিং তথ্য পাওয়া যায়নি।");
       setTrains(payload.trains ?? []);
+      setCommunityReports(payload.communityReports ?? []);
       setMessage(payload.message ?? "ট্র্যাকিং তথ্য আপডেট হয়েছে।");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "ট্র্যাকিং তথ্য পাওয়া যায়নি।");
@@ -104,6 +115,7 @@ export default function TrackingClient() {
   useEffect(() => {
     if (!stationId) {
       setTrains([]);
+      setCommunityReports([]);
       return;
     }
     void loadTracking(stationId);
@@ -148,7 +160,26 @@ export default function TrackingClient() {
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
 
-      {selectedStation ? (
+      {communityReports.length > 0 ? (
+        <section className="community-report-list" aria-label="যাত্রীদের যাচাইকৃত ট্রেন রিপোর্ট">
+          <strong>যাত্রীদের যাচাইকৃত আপডেট · {selectedStation?.name_bn}</strong>
+          {communityReports.map((report) => (
+            <article className="community-report-item" key={report.train_code + report.report_type}>
+              <div>
+                <strong>{report.train_name_bn} · {report.train_code}</strong>
+                <span>{report.report_type === "at_station" ? "ট্রেনটি এই স্টেশনে আছে" : report.report_type === "departed" ? "ট্রেনটি এই স্টেশন ছেড়ে গেছে" : "ট্রেনটি এই স্টেশনের দিকে আসছে"}</span>
+              </div>
+              <div className="community-report-meta">
+                <b>{report.independent_reporters} জন স্বাধীন রিপোর্টার</b>
+                <time dateTime={report.last_reported_at}>{new Date(report.last_reported_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" })}</time>
+              </div>
+            </article>
+          ))}
+          <small>এগুলো স্বাধীন যাত্রীদের রুট-মিলানো রিপোর্ট; সরকারি GPS অবস্থান নয়।</small>
+        </section>
+      ) : null}
+
+      {selectedStation && ((selectedStation.latitude !== null && selectedStation.longitude !== null) || trains.length > 0) ? (
         <LiveTrainMap
           station={{ nameBn: selectedStation.name_bn, latitude: selectedStation.latitude, longitude: selectedStation.longitude }}
           trains={trains.map((item) => ({
@@ -159,6 +190,11 @@ export default function TrackingClient() {
             etaMinutes: item.etaMinutes,
           }))}
         />
+      ) : selectedStation ? (
+        <div className="empty-state">
+          <h2>এই স্টেশনের মানচিত্রের স্থানাঙ্ক যাচাই বাকি</h2>
+          <p>কমিউনিটি রিপোর্ট দেখা যাবে, কিন্তু নির্ভুল স্থানাঙ্ক না পাওয়া পর্যন্ত মানচিত্রে কোনো কৃত্রিম পিন দেখানো হবে না।</p>
+        </div>
       ) : null}
 
       {trains.map((item) => (

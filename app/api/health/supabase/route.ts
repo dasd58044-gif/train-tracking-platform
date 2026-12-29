@@ -16,14 +16,24 @@ export async function GET() {
 
   const supabase = createClient(url, key);
   const { data, error } = await supabase
-    .from("stations")
+    .from("trains")
     .select("id")
-    .eq("is_demo", true)
+    .eq("is_published", true)
+    .eq("is_active", true)
     .limit(1);
 
   if (error) {
+    console.error("supabase_health_query_failed", {
+      code: error.code ?? null,
+      message: error.message?.slice(0, 240) ?? null,
+    });
     return NextResponse.json(
-      { ok: false, stage: "database_query", message: "Supabase query failed. Check that the migration ran and RLS permits demo reads." },
+      {
+        ok: false,
+        stage: "database_query",
+        errorCode: error.code ?? "unknown",
+        message: "Supabase query failed. Check the connected project and public read permissions.",
+      },
       { status: 503 },
     );
   }
@@ -31,7 +41,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     stage: "database_query",
-    message: "Supabase connection and demo-row read succeeded.",
-    demoStationReadable: (data?.length ?? 0) > 0,
+    message: "Supabase connection and published-train read succeeded.",
+    publishedTrainReadable: (data?.length ?? 0) > 0,
   });
 }
