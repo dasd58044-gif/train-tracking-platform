@@ -1,7 +1,7 @@
 begin;
 insert into public.stations(station_code,name_en,name_bn,city,station_type,is_demo,is_active,is_published,source_reference,verified_at,source_id)
 select v.code,v.en,v.bn,v.city,'unknown',false,true,true,'Bangladesh Railway WTT No. 54 West Zone, effective 2025-03-10',now(),(select id from public.data_sources where source_key='br_wtt54_west')
-from (values ('DH','Dhaka','ঢাকা','Dhaka'),
+from (values ('DHAKA','Dhaka','ঢাকা','Dhaka'),
 ('CNB','Chapainawabganj','চাঁপাইনবাবগঞ্জ','Chapainawabganj'),
 ('ISH','Ishwardi','ঈশ্বরদী','Ishwardi'),
 ('KHL','Khulna','খুলনা','Khulna'),
@@ -31,7 +31,7 @@ on conflict(station_code) do update set name_en=excluded.name_en,name_bn=exclude
 
 insert into public.trains(train_code,name_en,name_bn,train_type,railway_region,origin_station_id,destination_station_id,is_demo,is_active,is_published,source_reference,verified_at,source_id)
 select v.code,v.en,v.bn,v.kind,'west',(select id from public.stations where station_code=v.origin),(select id from public.stations where station_code=v.dest),false,true,true,'Bangladesh Railway WTT No. 54 West Zone, effective 2025-03-10',now(),(select id from public.data_sources where source_key='br_wtt54_west')
-from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','DH','CNB','12:15','22:00',null,false,'unknown'),
+from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','DHAKA','CNB','12:15','22:00',null,false,'unknown'),
 ('6','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','CNB','ISH','08:30','12:40',null,false,'unknown'),
 ('15','Mahananda Mail','মহানন্দা মেইল','mail','KHL','CNB','11:00','21:00',null,false,'unknown'),
 ('16','Mahananda Mail','মহানন্দা মেইল','mail','RNP','KHL','06:00','16:40',null,false,'unknown'),
@@ -41,8 +41,8 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('22','Padmarag Commuter','পদ্মরাগ কমিউটার','commuter','LAL','SNT','13:45','20:30',null,false,'unknown'),
 ('23','Rocket Mail','রকেট মেইল','mail','KHL','PBT','09:30','21:10',null,false,'unknown'),
 ('24','Rocket Mail','রকেট মেইল','mail','PBT','KHL','08:55','22:50',null,false,'unknown'),
-('25','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','KHL','DH','23:00','09:10',null,false,'unknown'),
-('26','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','DH','KHL','11:20','21:05',null,false,'unknown'),
+('25','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','KHL','DHAKA','23:00','09:10',null,false,'unknown'),
+('26','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','DHAKA','KHL','11:20','21:05',null,false,'unknown'),
 ('27','Ghaghat Mail','ঘাঘট মেইল','mail','PBT','CHL','23:00','00:40',null,false,'unknown'),
 ('28','Ghaghat Mail','ঘাঘট মেইল','mail','CHL','PBT','06:50','08:35',null,false,'unknown'),
 ('31','Uttara Mail','উত্তরা মেইল','mail','RJH','PBT','11:45','20:00',null,false,'unknown'),
@@ -69,7 +69,7 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('96','Mongla Commuter','মোংলা কমিউটার','commuter','BNP','MNG','09:15','12:30',123,true,'known'),
 ('97','Kurigram Shuttle','কুড়িগ্রাম শাটল','commuter','LAL','KRG','17:10','19:10',null,false,'unknown'),
 ('98','Kurigram Shuttle','কুড়িগ্রাম শাটল','commuter','KRG','LAL','19:30','21:20',null,false,'unknown'),
-('99','Dhaka Commuter','ঢাকা কমিউটার','commuter','ISH','DH','05:00','11:05',null,false,'unknown'),
+('99','Dhaka Commuter','ঢাকা কমিউটার','commuter','ISH','DHAKA','05:00','11:05',null,false,'unknown'),
 ('101','Rajbari Mail 1','রাজবাড়ী মেইল ১','mail','RJB','BHG','07:00','08:45',null,false,'unknown'),
 ('102','Rajbari Mail 2','রাজবাড়ী মেইল ২','mail','BHG','KLK','09:25','11:45',null,false,'unknown'),
 ('103','Bhatiyapara Mail','ভাটিয়াপাড়া মেইল','mail','KLK','BPG','12:10','14:25',null,false,'unknown'),
@@ -81,8 +81,8 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('111','Pabna Shuttle 1','পাবনা শাটল ১','commuter','ISH','PBN','06:30','07:30',119,true,'known'),
 ('112','Pabna Shuttle 2','পাবনা শাটল ২','commuter','PBN','ISH','22:00','23:00',119,true,'known'),
 ('121','Chandana Commuter','চন্দনা কমিউটার','commuter','RJB','BHG','05:00','06:15',95,true,'known'),
-('122','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','BHG','DH','07:15','09:15',95,true,'known'),
-('123','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','DH','BHG','18:00','20:00',95,true,'known'),
+('122','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','BHG','DHAKA','07:15','09:15',95,true,'known'),
+('123','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','DHAKA','BHG','18:00','20:00',95,true,'known'),
 ('124','Chandana Commuter','চন্দনা কমিউটার','commuter','BHG','RJB','20:10','21:30',95,true,'known'),
 ('125','Punarbhaba Commuter','পুনর্ভবা কমিউটার','commuter','RJH','RNP','06:10','08:30',null,false,'unknown'),
 ('126','Punarbhaba Commuter','পুনর্ভবা কমিউটার','commuter','RNP','RJH','19:30','21:50',null,false,'unknown'),
@@ -116,7 +116,7 @@ on conflict(train_id,route_id,effective_from) do update set is_published=true,ve
 
 insert into public.train_schedules(train_id,route_id,schedule_version_id,operating_days,operating_days_status,departure_time,arrival_time,is_published,effective_from,source_id,verified_at)
 select t.id,r.id,sv.id,v.days,v.days_status,v.dep::time,v.arr::time,v.publish,'2025-03-10',t.source_id,now()
-from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','DH','CNB','12:15','22:00',null,false,'unknown'),
+from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','DHAKA','CNB','12:15','22:00',null,false,'unknown'),
 ('6','Rajshahi Commuter','রাজশাহী কমিউটার','commuter','CNB','ISH','08:30','12:40',null,false,'unknown'),
 ('15','Mahananda Mail','মহানন্দা মেইল','mail','KHL','CNB','11:00','21:00',null,false,'unknown'),
 ('16','Mahananda Mail','মহানন্দা মেইল','mail','RNP','KHL','06:00','16:40',null,false,'unknown'),
@@ -126,8 +126,8 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('22','Padmarag Commuter','পদ্মরাগ কমিউটার','commuter','LAL','SNT','13:45','20:30',null,false,'unknown'),
 ('23','Rocket Mail','রকেট মেইল','mail','KHL','PBT','09:30','21:10',null,false,'unknown'),
 ('24','Rocket Mail','রকেট মেইল','mail','PBT','KHL','08:55','22:50',null,false,'unknown'),
-('25','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','KHL','DH','23:00','09:10',null,false,'unknown'),
-('26','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','DH','KHL','11:20','21:05',null,false,'unknown'),
+('25','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','KHL','DHAKA','23:00','09:10',null,false,'unknown'),
+('26','Nakshikantha Commuter','নকশীকাঁথা কমিউটার','commuter','DHAKA','KHL','11:20','21:05',null,false,'unknown'),
 ('27','Ghaghat Mail','ঘাঘট মেইল','mail','PBT','CHL','23:00','00:40',null,false,'unknown'),
 ('28','Ghaghat Mail','ঘাঘট মেইল','mail','CHL','PBT','06:50','08:35',null,false,'unknown'),
 ('31','Uttara Mail','উত্তরা মেইল','mail','RJH','PBT','11:45','20:00',null,false,'unknown'),
@@ -154,7 +154,7 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('96','Mongla Commuter','মোংলা কমিউটার','commuter','BNP','MNG','09:15','12:30',123,true,'known'),
 ('97','Kurigram Shuttle','কুড়িগ্রাম শাটল','commuter','LAL','KRG','17:10','19:10',null,false,'unknown'),
 ('98','Kurigram Shuttle','কুড়িগ্রাম শাটল','commuter','KRG','LAL','19:30','21:20',null,false,'unknown'),
-('99','Dhaka Commuter','ঢাকা কমিউটার','commuter','ISH','DH','05:00','11:05',null,false,'unknown'),
+('99','Dhaka Commuter','ঢাকা কমিউটার','commuter','ISH','DHAKA','05:00','11:05',null,false,'unknown'),
 ('101','Rajbari Mail 1','রাজবাড়ী মেইল ১','mail','RJB','BHG','07:00','08:45',null,false,'unknown'),
 ('102','Rajbari Mail 2','রাজবাড়ী মেইল ২','mail','BHG','KLK','09:25','11:45',null,false,'unknown'),
 ('103','Bhatiyapara Mail','ভাটিয়াপাড়া মেইল','mail','KLK','BPG','12:10','14:25',null,false,'unknown'),
@@ -166,8 +166,8 @@ from (values ('5','Rajshahi Commuter','রাজশাহী কমিউটা�
 ('111','Pabna Shuttle 1','পাবনা শাটল ১','commuter','ISH','PBN','06:30','07:30',119,true,'known'),
 ('112','Pabna Shuttle 2','পাবনা শাটল ২','commuter','PBN','ISH','22:00','23:00',119,true,'known'),
 ('121','Chandana Commuter','চন্দনা কমিউটার','commuter','RJB','BHG','05:00','06:15',95,true,'known'),
-('122','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','BHG','DH','07:15','09:15',95,true,'known'),
-('123','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','DH','BHG','18:00','20:00',95,true,'known'),
+('122','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','BHG','DHAKA','07:15','09:15',95,true,'known'),
+('123','Bhanga Commuter','ভাঙ্গা কমিউটার','commuter','DHAKA','BHG','18:00','20:00',95,true,'known'),
 ('124','Chandana Commuter','চন্দনা কমিউটার','commuter','BHG','RJB','20:10','21:30',95,true,'known'),
 ('125','Punarbhaba Commuter','পুনর্ভবা কমিউটার','commuter','RJH','RNP','06:10','08:30',null,false,'unknown'),
 ('126','Punarbhaba Commuter','পুনর্ভবা কমিউটার','commuter','RNP','RJH','19:30','21:50',null,false,'unknown'),
