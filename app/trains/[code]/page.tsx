@@ -21,7 +21,7 @@ export default async function TrainDetailsPage({ params }: Props) {
     .select("id,train_code,name_en,name_bn,train_type,railway_region,source_reference,origin_station:stations!trains_origin_station_id_fkey(name_en,name_bn),destination_station:stations!trains_destination_station_id_fkey(name_en,name_bn),train_schedules(id,departure_time,arrival_time,operating_days,operating_days_status,effective_from,effective_to,schedule_stops(id,stop_sequence,arrival_time,departure_time,day_offset,stop_type,station:stations!schedule_stops_station_id_fkey(station_code,name_en,name_bn)))")
     .eq("train_code", safeCode).eq("is_published", true).eq("is_active", true).maybeSingle();
   if (error || !train) notFound();
-  const ad = await getPublicAdPlacement("train_results_bottom");
+  const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("train_results_bottom")]);
   const { data: reportStations } = await db.from("stations")
     .select("id,station_code,name_bn,name_en")
     .eq("is_published", true).eq("is_active", true)
@@ -43,6 +43,7 @@ export default async function TrainDetailsPage({ params }: Props) {
       <div className="train-live-card"><span className="train-live-indicator"><i /> LIVE STATUS</span><strong>লাইভ অবস্থান সংযুক্ত নয়</strong><p>সরকারি GPS/TTMS feed এখনো সংযুক্ত নয়। নিচে যাত্রীদের রুট-যাচাইকৃত রিপোর্ট পাওয়া গেলে তা আলাদাভাবে দেখানো হবে; অনুমান করে Live অবস্থান দেখানো হবে না।</p><small>তথ্যের উৎস: {train.source_reference ?? "যাচাইাধীন"}</small></div>
     </section>
     <PassengerTrainReport trainCode={train.train_code} stations={reportStations ?? []} />
+    <AdSlot placement={middleAd}/>
     <section className="train-detail-content"><div className="train-detail-main">
       {schedules.length ? schedules.map((schedule: any) => {
         const stops = [...(schedule.schedule_stops ?? [])].sort((a: any,b: any) => a.stop_sequence-b.stop_sequence);
