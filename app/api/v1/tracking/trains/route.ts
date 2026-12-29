@@ -63,13 +63,17 @@ export async function GET(request: NextRequest) {
   const serviceDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
-  const { data: communityReports } = await supabase
-    .from("public_train_report_consensus")
-    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,distinct_report_tokens,last_reported_at,last_received_at")
-    .eq("station_id", stationId)
-    .eq("service_date", serviceDate)
-    .order("last_received_at", { ascending: false })
-    .limit(50);
+  const communityReportsEnabled = process.env.COMMUNITY_REPORTS_ENABLED === "true";
+  const communityReportResult = communityReportsEnabled
+    ? await supabase
+        .from("public_train_report_consensus")
+        .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,distinct_report_tokens,last_reported_at,last_received_at")
+        .eq("station_id", stationId)
+        .eq("service_date", serviceDate)
+        .order("last_received_at", { ascending: false })
+        .limit(50)
+    : { data: [] };
+  const communityReports = communityReportResult.data;
 
   const freshAfter = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { data: rawPositions, error: positionError } = await supabase
@@ -99,8 +103,8 @@ export async function GET(request: NextRequest) {
       trains: [],
       communityReports: communityReports ?? [],
       message: communityReports?.length
-        ? "এই স্টেশনের জন্য স্বাধীন যাত্রীদের মিল থাকা কমিউনিটি রিপোর্ট পাওয়া গেছে; কোনো অনুমোদিত GPS feed সংযুক্ত নেই।"
-        : "এই স্টেশনের জন্য এখনো কোনো নতুন যাচাইকৃত GPS বা কমিউনিটি রিপোর্ট পাওয়া যায়নি।",
+        ? "এই স্টেশনের জন্য পর্যালোচিত কমিউনিটি রিপোর্ট পাওয়া গেছে; কোনো অনুমোদিত GPS feed সংযুক্ত নেই।"
+        : "এই স্টেশনের জন্য এখনো কোনো নতুন যাচাইকৃত GPS তথ্য পাওয়া যায়নি।",
       dataStatus: communityReports?.length ? "community_reports_available" : "no_live_feed_data",
     });
   }
