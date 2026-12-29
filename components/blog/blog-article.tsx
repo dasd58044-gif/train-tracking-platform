@@ -22,12 +22,10 @@ export default function BlogArticleView({ article }: { article: BlogArticle }) {
           <span className="blog-reading-time">{article.readingTime} পড়তে</span>
         </div>
       </header>
-
       <figure className="blog-cover">
         <Image src={article.image} alt={article.imageAlt} width={1200} height={675} priority sizes="(max-width: 900px) 100vw, 1100px" />
         <figcaption>চিত্র: TrainBondhu-এর নিজস্ব সম্পাদিত ভিজ্যুয়াল। এটি কোনো নির্দিষ্ট ট্রেন বা স্টেশনের বাস্তব ছবি নয়।</figcaption>
       </figure>
-
       <div className="blog-article-layout">
         <aside className="blog-toc" aria-label="এই লেখায় যা থাকছে">
           <strong>এই লেখায় যা থাকছে</strong>
@@ -41,6 +39,7 @@ export default function BlogArticleView({ article }: { article: BlogArticle }) {
             <section className="blog-content-section" id={section.id} key={section.id}>
               <h2>{section.heading}</h2>
               {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {section.id === "ticket" ? <figure className="blog-inline-figure"><Image src="/blog/train-ticket-guide.svg" alt="সরকারি পোর্টালে টিকিট কেনার আগে যাত্রার তথ্য যাচাই করার চিত্র" width={1200} height={675} loading="lazy" /><figcaption>টিকিট কেনার আগে যাত্রার তারিখ, স্টেশন ও ট্রেনের তথ্য মিলিয়ে নিন।</figcaption></figure> : null}
               {section.bullets ? <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul> : null}
               {section.callout ? <div className="blog-callout"><strong>গুরুত্বপূর্ণ সরকারি আপডেট</strong><p>{section.callout}</p><a href="https://railway.gov.bd/pages/notices/6b2cdbf1a3811bf3614dd9d1" target="_blank" rel="noopener noreferrer">বাংলাদেশ রেলওয়ের বিজ্ঞপ্তি দেখুন ↗</a></div> : null}
             </section>
