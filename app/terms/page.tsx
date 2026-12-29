@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "ব্যবহারের শর্তাবলি",
   description: "TrainBondhu ওয়েবসাইট ব্যবহারের শর্ত, সীমাবদ্ধতা ও দায়িত্ব।",
+  robots: { index: false, follow: true },
 };
 
 export default function TermsPage() {
