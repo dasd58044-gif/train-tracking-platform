@@ -13,7 +13,7 @@ export default function SiteStructuredData() {
   const website = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "RailBondhu",
+    name: "TrainBondhu",
     description: "Train schedules, station information, routes and verified train tracking.",
     inLanguage: ["bn-BD", "en"],
     ...(siteUrl ? { url: siteUrl } : {}),
@@ -27,7 +27,7 @@ export default function SiteStructuredData() {
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "RailBondhu",
+    name: "TrainBondhu",
     ...(siteUrl ? { url: siteUrl } : {}),
   };
 
