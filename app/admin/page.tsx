@@ -43,6 +43,7 @@ export default async function AdminDashboardPage() {
       </div>
       <nav aria-label="Admin tools" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBlock: 24 }}>
         {result.access.permissions.includes("roles:manage") ? <Link className="button button-primary" href="/admin/roles">Role Management</Link> : null}
+        {result.access.permissions.includes("timetable:write") ? <Link className="button button-quiet" href="/admin/timetable/stops">Train Stop Import</Link> : null}
         {result.access.permissions.includes("tracking:verify") ? <Link className="button button-quiet" href="/admin/tracking-reports">যাত্রী রিপোর্ট যাচাই</Link> : null}\n        {result.access.permissions.includes("audit:read") ? <Link className="button button-quiet" href="/admin/audit">Audit Logs</Link> : null}
         {result.access.permissions.includes("ads:manage") ? <Link className="button button-quiet" href="/admin/ads">বিজ্ঞাপন ব্যবস্থাপনা</Link> : null}
       </nav>
