@@ -26,12 +26,12 @@ type StationRecord = {
 };
 
 function normalizeStationName(value: string) {
-  return value.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 export default async function StationsPage({ searchParams }: { searchParams: SearchParams }) {
   const { q = "" } = await searchParams;
-  const query = q.replace(/[^\\p{L}\\p{N}\\s-]/gu, "").trim().slice(0, 80);
+  const query = q.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().slice(0, 80);
   const supabase = getPublicSupabase();
   const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("station_details_bottom")]);
   let stations: StationRecord[] = [];
