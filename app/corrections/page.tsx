@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "সংশোধন নীতি",
   description: "TrainBondhu-তে ভুল, পুরোনো বা বিভ্রান্তিকর তথ্য জানানোর নিয়ম।",
+  robots: { index: false, follow: true },
 };
 
 export default function CorrectionsPage() {
