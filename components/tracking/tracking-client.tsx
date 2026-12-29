@@ -150,9 +150,9 @@ export default function TrackingClient() {
           {selectedStation ? (
             <small>{[selectedStation.district, selectedStation.division].filter(Boolean).join(", ")}</small>
           ) : null}
-          <p className="privacy-note">স্টেশন নির্বাচন করলে প্রতি ১৫ সেকেন্ডে নতুন লাইভ তথ্য খোঁজা হবে।</p>
+          <p className="privacy-note">স্টেশন নির্বাচন করলে প্রতি ১৫ সেকেন্ডে নতুন অবস্থান-তথ্য খোঁজা হবে। ফলাফল কেবল অনুমোদিত উৎস থেকে তথ্য পাওয়া গেলে দেখানো হবে।</p>
           <button className="search-button" type="button" onClick={() => void loadTracking()} disabled={!stationId || trackingLoading}>
-            {trackingLoading ? "লাইভ তথ্য খোঁজা হচ্ছে..." : "এখনই আপডেট করুন"}
+            {trackingLoading ? "অবস্থানের তথ্য খোঁজা হচ্ছে..." : "এখনই আপডেট করুন"}
           </button>
         </div>
       </section>
@@ -161,8 +161,8 @@ export default function TrackingClient() {
       {message ? <p role="status">{message}</p> : null}
 
       {communityReports.length > 0 ? (
-        <section className="community-report-list" aria-label="যাত্রীদের যাচাইকৃত ট্রেন রিপোর্ট">
-          <strong>যাত্রীদের যাচাইকৃত আপডেট · {selectedStation?.name_bn}</strong>
+        <section className="community-report-list" aria-label="পর্যালোচিত যাত্রী রিপোর্ট">
+          <strong>যাত্রীদের পর্যালোচিত রিপোর্ট · {selectedStation?.name_bn}</strong>
           {communityReports.map((report) => (
             <article className="community-report-item" key={report.train_code + report.report_type}>
               <div>
@@ -170,12 +170,12 @@ export default function TrackingClient() {
                 <span>{report.report_type === "at_station" ? "ট্রেনটি এই স্টেশনে আছে" : report.report_type === "departed" ? "ট্রেনটি এই স্টেশন ছেড়ে গেছে" : "ট্রেনটি এই স্টেশনের দিকে আসছে"}</span>
               </div>
               <div className="community-report-meta">
-                <b>{report.independent_reporters} জন স্বাধীন রিপোর্টার</b>
+                <b>{report.independent_reporters}টি পৃথক রিপোর্ট-পরিচয়</b>
                 <time dateTime={report.last_reported_at}>{new Date(report.last_reported_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" })}</time>
               </div>
             </article>
           ))}
-          <small>এগুলো স্বাধীন যাত্রীদের রুট-মিলানো রিপোর্ট; সরকারি GPS অবস্থান নয়।</small>
+          <small>এগুলো যাত্রীদের রিপোর্ট; রিপোর্ট-পরিচয় আলাদা হলেই আলাদা বাস্তব ব্যক্তি প্রমাণিত হয় না। এগুলো বাংলাদেশ রেলওয়ের সরকারি GPS তথ্য নয়।</small>
         </section>
       ) : null}
 
@@ -201,7 +201,7 @@ export default function TrackingClient() {
         <article className="shortcut-card" key={item.train.id} style={{ display: "grid", gap: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <strong>{item.train.nameBn} · {item.train.code}</strong>
-            <span className="status-pill">যাচাইকৃত লাইভ অবস্থান</span>
+            <span className="status-pill">অনুমোদিত উৎসের অবস্থান</span>
           </div>
           <p>বর্তমান অবস্থান: {item.position.latitude.toFixed(5)}, {item.position.longitude.toFixed(5)}</p>
           <p>সর্বশেষ আপডেট: {new Date(item.position.observedAt).toLocaleString("bn-BD")} · {item.position.ageMinutes} মিনিট আগে</p>
@@ -223,7 +223,7 @@ export default function TrackingClient() {
       ))}
 
       <p className="privacy-note">
-        ETA হলো আনুমানিক হিসাব, নিশ্চিত আগমনের সময় নয়। ১০ মিনিটের বেশি পুরোনো অবস্থান, অননুমোদিত উৎস বা সরলরেখার দূরত্ব ব্যবহার করে ETA দেখানো হয় না।
+        ETA কেবল অনুমোদিত উৎসের হালনাগাদ অবস্থান, যাচাইকৃত রেল-দূরত্ব ও নির্ভরযোগ্য গতির তথ্য থাকলে দেখানো হয়। এটি আনুমানিক হিসাব, নিশ্চিত আগমনের সময় নয়। ১০ মিনিটের বেশি পুরোনো অবস্থান, অননুমোদিত উৎস বা সরলরেখার দূরত্ব ব্যবহার করে ETA দেখানো হয় না।
       </p>
     </div>
   );
