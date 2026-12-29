@@ -25,7 +25,6 @@ export async function GET() {
   if (error) {
     console.error("supabase_health_query_failed", {
       code: error.code ?? null,
-      status: error.status ?? null,
       message: error.message?.slice(0, 240) ?? null,
     });
     return NextResponse.json(
