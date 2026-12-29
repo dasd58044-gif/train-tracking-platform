@@ -18,7 +18,7 @@ export default async function StationsPage({ searchParams }: { searchParams: Sea
   const { q = "" } = await searchParams;
   const query = q.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().slice(0, 80);
   const supabase = getPublicSupabase();
-  const ad = await getPublicAdPlacement("station_details_bottom");
+  const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("station_details_bottom")]);
   let stations: any[] = [];
   let status: "connected" | "not-configured" | "query-error" = "not-configured";
 
@@ -47,6 +47,7 @@ export default async function StationsPage({ searchParams }: { searchParams: Sea
           {query ? <Link className="button button-quiet" href="/stations">মুছুন</Link> : null}
         </div>
       </form>
+      <AdSlot placement={middleAd} />
       {status === "not-configured" ? <div className="empty-state"><h2>ডেটাবেজ সংযোগ পাওয়া যায়নি</h2><p>Supabase project configuration যাচাই করুন।</p></div> : null}
       {status === "query-error" ? <div className="empty-state"><h2>স্টেশনের তথ্য লোড করা যায়নি</h2><p>Database read policy যাচাই প্রয়োজন।</p></div> : null}
       {status === "connected" && stations.length === 0 ? <div className="empty-state"><h2>কোনো স্টেশন পাওয়া যায়নি</h2><p>অন্য বানান বা নাম দিয়ে চেষ্টা করুন।</p></div> : null}
