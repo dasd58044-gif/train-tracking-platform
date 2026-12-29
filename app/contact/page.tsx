@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "যোগাযোগ ও অভিযোগ",
   description: "TrainBondhu-তে তথ্য সংশোধন, গোপনীয়তা, কপিরাইট ও সাধারণ প্রশ্ন জানান।",
+  robots: { index: false, follow: true },
 };
 
 export default function ContactPage() {
