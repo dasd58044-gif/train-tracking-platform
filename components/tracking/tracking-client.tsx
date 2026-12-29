@@ -42,7 +42,7 @@ export default function TrackingClient() {
   const [communityReports, setCommunityReports] = useState<CommunityReport[]>([]);
   const [stationLoading, setStationLoading] = useState(true);
   const [trackingLoading, setTrackingLoading] = useState(false);
-  const [message, setMessage] = useState("প্রথমে একটি যাচাইকৃত স্টেশন নির্বাচন করুন।");
+  const [message, setMessage] = useState("প্রথমে একটি প্রকাশিত স্টেশন নির্বাচন করুন।");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function TrackingClient() {
         if (active) {
           setStations(payload.stations ?? []);
           if ((payload.stations ?? []).length === 0) {
-            setMessage("যাচাইকৃত স্টেশন তালিকা এখনো প্রকাশ করা হয়নি।");
+            setMessage("প্রকাশিত স্টেশন তালিকা এখনো পাওয়া যায়নি।");
           }
         }
       })
@@ -127,7 +127,7 @@ export default function TrackingClient() {
     <div style={{ display: "grid", gap: 22 }}>
       <section className="journey-box">
         <h2>কোন স্টেশনের জন্য ট্রেন দেখতে চান?</h2>
-        <p>যেমন: সান্তাহার বা নাটোর। এখানে কেবল যাচাইকৃত ও প্রকাশিত স্টেশন দেখানো হবে।</p>
+        <p>যেমন: সান্তাহার বা নাটোর। এখানে কেবল সক্রিয় ও প্রকাশিত স্টেশন দেখানো হবে।</p>
         <div style={{ display: "grid", gap: 12 }}>
           <label>
             স্টেশনের নাম বা কোড
@@ -150,7 +150,7 @@ export default function TrackingClient() {
           {selectedStation ? (
             <small>{[selectedStation.district, selectedStation.division].filter(Boolean).join(", ")}</small>
           ) : null}
-          <p className="privacy-note">স্টেশন নির্বাচন করলে প্রতি ১৫ সেকেন্ডে নতুন অবস্থান-তথ্য খোঁজা হবে। ফলাফল কেবল অনুমোদিত উৎস থেকে তথ্য পাওয়া গেলে দেখানো হবে।</p>
+          <p className="privacy-note">স্টেশন নির্বাচন করলে প্রতি ১৫ সেকেন্ডে অবস্থান-তথ্য রিফ্রেশ হবে। অনুমোদিত উৎস থেকে হালনাগাদ তথ্য না থাকলে কোনো লাইভ অবস্থান দেখানো হবে না।</p>
           <button className="search-button" type="button" onClick={() => void loadTracking()} disabled={!stationId || trackingLoading}>
             {trackingLoading ? "অবস্থানের তথ্য খোঁজা হচ্ছে..." : "এখনই আপডেট করুন"}
           </button>
