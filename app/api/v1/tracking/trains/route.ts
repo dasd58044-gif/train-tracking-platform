@@ -60,6 +60,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
   }
 
+  const serviceDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const { data: communityReports } = await supabase
+    .from("public_train_report_consensus")
+    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,independent_reporters,last_reported_at,last_received_at")
+    .eq("station_id", stationId)
+    .eq("service_date", serviceDate)
+    .order("last_received_at", { ascending: false })
+    .limit(50);
+
   const freshAfter = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { data: rawPositions, error: positionError } = await supabase
     .from("live_positions")
@@ -86,8 +97,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       stationId,
       trains: [],
-      message: "No fresh, verified, publicly publishable train positions are available for this station.",
-      dataStatus: "no_live_feed_data",
+      communityReports: communityReports ?? [],
+      message: communityReports?.length
+        ? "এই স্টেশনের জন্য স্বাধীন যাত্রীদের মিল থাকা কমিউনিটি রিপোর্ট পাওয়া গেছে; কোনো অনুমোদিত GPS feed সংযুক্ত নেই।"
+        : "এই স্টেশনের জন্য এখনো কোনো নতুন যাচাইকৃত GPS বা কমিউনিটি রিপোর্ট পাওয়া যায়নি।",
+      dataStatus: communityReports?.length ? "community_reports_available" : "no_live_feed_data",
     });
   }
 
@@ -205,7 +219,8 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     stationId,
     trains,
-    dataStatus: trains.length ? "live_data_available" : "no_matching_train_approaching",
+    communityReports: communityReports ?? [],
+    dataStatus: trains.length ? "live_data_available" : communityReports?.length ? "community_reports_available" : "no_matching_train_approaching",
     message: trains.length
       ? "ETAs are estimates from fresh verified positions and map-matched rail progress."
       : "No verified train approaching this station was found in the current live feed.",
