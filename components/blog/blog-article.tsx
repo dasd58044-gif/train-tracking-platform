@@ -38,7 +38,9 @@ export default function BlogArticleView({ article }: { article: BlogArticle }) {
           {article.sections.map((section) => (
             <section className="blog-content-section" id={section.id} key={section.id}>
               <h2>{section.heading}</h2>
+              {section.illustration ? <figure className="blog-inline-figure"><Image src={section.illustration.src} alt={section.illustration.alt} width={1200} height={675} loading="lazy" /><figcaption>{section.illustration.caption}</figcaption></figure> : null}
               {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {section.comparison ? <div className="blog-comparison-wrap"><table className="blog-comparison"><thead><tr>{section.comparison.headers.map((header) => <th key={header}>{header}</th>)}</tr></thead><tbody>{section.comparison.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div> : null}
               {section.id === "ticket" ? <figure className="blog-inline-figure"><Image src="/blog/train-ticket-guide.svg" alt="সরকারি পোর্টালে টিকিট কেনার আগে যাত্রার তথ্য যাচাই করার চিত্র" width={1200} height={675} loading="lazy" /><figcaption>টিকিট কেনার আগে যাত্রার তারিখ, স্টেশন ও ট্রেনের তথ্য মিলিয়ে নিন।</figcaption></figure> : null}
               {section.bullets ? <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul> : null}
               {section.callout ? <div className="blog-callout"><strong>গুরুত্বপূর্ণ সরকারি আপডেট</strong><p>{section.callout}</p><a href="https://railway.gov.bd/pages/notices/6b2cdbf1a3811bf3614dd9d1" target="_blank" rel="noopener noreferrer">বাংলাদেশ রেলওয়ের বিজ্ঞপ্তি দেখুন ↗</a></div> : null}
