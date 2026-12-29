@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "দায়-সীমা ও তথ্য-ব্যবহারের সতর্কতা",
   description: "TrainBondhu-র তথ্যের সীমাবদ্ধতা, স্বাধীন পরিচয় এবং ব্যবহারকারীর যাচাইয়ের দায়িত্ব।",
+  robots: { index: false, follow: true },
 };
 
 export default function DisclaimerPage() {
