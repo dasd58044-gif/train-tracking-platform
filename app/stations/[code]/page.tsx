@@ -29,7 +29,7 @@ export default async function StationDetailsPage({ params }: Props) {
       .or(`origin_station_id.eq.${station.id},destination_station_id.eq.${station.id}`)
       .order("train_code")
   ]);
-  const ad = await getPublicAdPlacement("station_details_bottom");
+  const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("station_details_bottom")]);
 
   return <section className="directory-page container">
     <p className="privacy-note"><Link href="/stations">← স্টেশন তালিকায় ফিরুন</Link></p>
@@ -42,6 +42,7 @@ export default async function StationDetailsPage({ params }: Props) {
       <p>{station.district ?? station.city ?? "জেলা তথ্য যাচাইাধীন"} {station.division ? "· " + station.division : ""}</p>
       <p className="directory-card-note">{station.source_reference ?? "সরকারি স্টেশন কোড ও অবস্থানের যাচাই চলমান।"}</p>
     </article>
+    <AdSlot placement={middleAd}/>
     <h2 className="section-title-row">এই স্টেশন থেকে যাত্রা শুরু বা শেষ হয় এমন ট্রেন</h2>
     {terminalTrains?.length ? <div className="directory-grid">{terminalTrains.map((train: any) =>
       <article className="directory-card" key={train.id}>
