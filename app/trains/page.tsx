@@ -55,7 +55,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
           (!fromNeedle || [t.origin_station?.name_en,t.origin_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(fromNeedle))) &&
           (!toNeedle || [t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(toNeedle)))
         );
-        routeMessage = "এই প্রাথমিক ডেটা ব্যাচে যাত্রার শুরু ও শেষ স্টেশন ধরে ফল দেখানো হচ্ছে। মধ্যবর্তী স্টেশন দিয়ে পূর্ণ রুট অনুসন্ধান পরবর্তী ডেটা ব্যাচে যুক্ত হবে।";
+        routeMessage = "এখনকার অনুসন্ধান শুরু ও শেষ স্টেশন মিলিয়ে দেখায়। মধ্যবর্তী স্টপেজ ও তারিখভিত্তিক চলাচল প্রকাশিত হবে কেবল সম্পূর্ণ সরকারি স্টপেজ ডেটা যাচাইয়ের পর।";
       }
     }
   }
@@ -73,6 +73,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
           <input id="train-query" name="q" defaultValue={query} placeholder="যেমন: তিস্তা বা ৭০৭" />
           <input name="from" defaultValue={routeFrom} placeholder="শুরুর স্টেশন" aria-label="শুরুর স্টেশন" />
           <input name="to" defaultValue={routeTo} placeholder="গন্তব্য স্টেশন" aria-label="গন্তব্য স্টেশন" />
+          <input name="date" type="date" defaultValue={date} aria-label="যাত্রার তারিখ" />
           <button className="button button-primary" type="submit">অনুসন্ধান</button>
           {(query || routeFrom || routeTo || date) ? <Link className="button button-quiet" href="/trains">মুছুন</Link> : null}
         </div>
@@ -82,17 +83,17 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
       {routeMessage ? <p className="data-disclaimer"><strong>রুট অনুসন্ধান</strong><span>{routeMessage}</span></p> : null}
       {status === "connected" && trains.length === 0 ? <div className="empty-state"><h2>কোনো মিল পাওয়া যায়নি</h2><p>অন্য নাম, নম্বর বা স্টেশন দিয়ে চেষ্টা করুন।</p></div> : null}
       {trains.length > 0 ? <div className="directory-grid">{trains.map((train: any) => {
-        const schedule = train.train_schedules?.[0];
+        const schedule = (train.train_schedules ?? []).find((item: any) => item.operating_days_status === "known" && item.is_published);
         return <article className="directory-card" key={train.id}>
           <div className="directory-card-top"><span className="directory-code">{train.train_code}</span><span className="demo-tag">WTT 54 · 2025</span></div>
-          <h2>{train.name_bn}</h2><p>{train.name_en}</p>
+          <h2><Link href={`/trains/${encodeURIComponent(train.train_code)}`}>{train.name_bn}</Link></h2><p>{train.name_en}</p>
           <p>{train.origin_station?.name_bn ?? "—"} → {train.destination_station?.name_bn ?? "—"}</p>
-          <div className="directory-card-note">ছাড়ে {time(schedule?.departure_time)} · পৌঁছে {time(schedule?.arrival_time)}</div>
-          <div className="directory-card-note">{offDays(schedule?.operating_days ?? null)}</div>
+          {schedule ? <><div className="directory-card-note">ছাড়ে {time(schedule.departure_time)} · পৌঁছে {time(schedule.arrival_time)}</div><div className="directory-card-note">{offDays(schedule.operating_days ?? null)}</div></> : <div className="directory-card-note">সময়সূচি ও সাপ্তাহিক চলাচল যাচাইাধীন · বিস্তারিত দেখুন</div>}
+          <Link className="button button-quiet" href={`/trains/${encodeURIComponent(train.train_code)}`}>ট্রেনের বিস্তারিত</Link>
         </article>;
       })}</div> : null}
       <AdSlot placement={ad} />
-      <p className="privacy-note">সময়সূচির উৎস: বাংলাদেশ রেলওয়ের WTT No. 54, কার্যকর ১০ মার্চ ২০২৫। এটি প্রকাশিত সময়সূচির তথ্য; লাইভ ট্রেন অবস্থান নয়। পরবর্তী সরকারি সংশোধনী পাওয়া গেলে ডেটা আপডেট করতে হবে।</p>
+      <p className="privacy-note">ট্রেনের পরিচিতি ও প্রাথমিক রুট রেকর্ড দেখানো হচ্ছে। আগের ব্যাচের সময় ও সাপ্তাহিক চলাচলের তথ্য যাচাই না হওয়া পর্যন্ত সেগুলো প্রকাশ করা হচ্ছে না। এটি লাইভ ট্রেন অবস্থান নয়।</p>
     </section>
   );
 }
