@@ -410,3 +410,11 @@ button,a { -webkit-tap-highlight-color: transparent; }
   .home-ad-grid .ad-slot:last-child { grid-column:auto; }
   .home-ad-grid .ad-slot { min-height:90px; }
 }
+
+
+/* Compact brand-first homepage layout. */
+.home-hero-compact { padding: 28px 0 25px; }
+.home-layout-compact { gap: 28px; }
+.welcome-copy-compact h1 { font-size: clamp(30px,3.6vw,42px); line-height:1.2; }
+.welcome-copy-compact > p { max-width:420px; font-size:13px; }
+@media(max-width:760px) { .home-hero-compact { padding:22px 0 20px; } .home-layout-compact { gap:16px; } }
