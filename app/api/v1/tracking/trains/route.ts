@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   }).format(new Date());
   const { data: communityReports } = await supabase
     .from("public_train_report_consensus")
-    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,independent_reporters,last_reported_at,last_received_at")
+    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,distinct_report_tokens,last_reported_at,last_received_at")
     .eq("station_id", stationId)
     .eq("service_date", serviceDate)
     .order("last_received_at", { ascending: false })
