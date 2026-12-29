@@ -18,57 +18,27 @@ const siteBase = getSiteBase();
 
 export const metadata: Metadata = {
   metadataBase: siteBase,
-  title: {
-    default: "TrainBondhu — Train Schedules & Tracking",
-    template: "%s | TrainBondhu"
-  },
-  description:
-    "Find train schedules, railway stations, routes and verified live train information. সহজে ট্রেন ও স্টেশনের তথ্য খুঁজুন।",
+  title: { default: "TrainBondhu — Train Schedules & Tracking", template: "%s | TrainBondhu" },
+  description: "বাংলাদেশের ট্রেনের সময়সূচি, স্টেশন, রুট, যাত্রা নির্দেশিকা ও রেলভ্রমণের তথ্য সহজে খুঁজুন।",
   applicationName: "TrainBondhu",
   category: "travel",
   alternates: siteBase ? { canonical: "/" } : undefined,
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1
-    }
-  },
-  openGraph: {
-    type: "website",
-    siteName: "TrainBondhu",
-    title: "TrainBondhu — Train Schedules & Tracking",
-    description: "Train schedules, stations, routes and verified train tracking.",
-    locale: "bn_BD",
-    url: siteBase?.toString()
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "TrainBondhu — Train Schedules & Tracking",
-    description: "Train schedules, stations, routes and verified train tracking."
-  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  openGraph: { type: "website", siteName: "TrainBondhu", title: "TrainBondhu — বাংলাদেশের ট্রেন তথ্য", description: "ট্রেনের সময়সূচি, স্টেশন ও যাত্রা নির্দেশিকা।", locale: "bn_BD", url: siteBase?.toString() },
+  twitter: { card: "summary_large_image", title: "TrainBondhu — বাংলাদেশের ট্রেন তথ্য", description: "ট্রেনের সময়সূচি, স্টেশন ও যাত্রা নির্দেশিকা।" },
   manifest: "/manifest.webmanifest",
-  formatDetection: {
-    telephone: false,
-    email: false,
-    address: false
-  }
+  formatDetection: { telephone: false, email: false, address: false }
 };
 
 const navItems = [
   { href: "/", label: "হোম" },
   { href: "/trains", label: "ট্রেন খুঁজুন" },
   { href: "/stations", label: "স্টেশন" },
-  { href: "/tracking", label: "লাইভ ট্র্যাকিং" }
+  { href: "/tracking", label: "ট্র্যাকিং" },
+  { href: "/blog", label: "গাইড ও ব্লগ" }
 ];
 
-export default function RootLayout({
-  children
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="bn">
       <body>
@@ -77,31 +47,19 @@ export default function RootLayout({
           <div className="container header-inner">
             <Link className="brand" href="/" aria-label="TrainBondhu home">
               <span className="brand-mark">ট</span>
-              <span>
-                <strong>TrainBondhu</strong>
-                <small>বাংলাদেশ রেল তথ্য</small>
-              </span>
+              <span><strong>TrainBondhu</strong><small>বাংলাদেশ রেল তথ্য</small></span>
             </Link>
             <nav className="main-nav" aria-label="প্রধান নেভিগেশন">
-              {navItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
-                </Link>
-              ))}
+              {navItems.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
             </nav>
-            <Link className="header-action" href="/trains">
-              যাত্রা খুঁজুন <span aria-hidden="true">↗</span>
-            </Link>
+            <Link className="header-action" href="/trains">যাত্রা খুঁজুন <span aria-hidden="true">↗</span></Link>
           </div>
         </header>
         <main>{children}</main>
         <footer className="site-footer">
           <div className="container footer-inner">
-            <div>
-              <strong>TrainBondhu</strong>
-              <p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p>
-            </div>
-            <span>তথ্যের নির্ভুলতা ও যাত্রীর গোপনীয়তা আমাদের অগ্রাধিকার। <Link href="/privacy">Privacy Policy</Link></span>
+            <div><strong>TrainBondhu</strong><p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p></div>
+            <span><Link href="/blog">যাত্রা গাইড</Link> · <Link href="/privacy">Privacy Policy</Link> · তথ্যের চূড়ান্ত নিশ্চয়তার জন্য সরকারি উৎস দেখুন।</span>
           </div>
         </footer>
       </body>
