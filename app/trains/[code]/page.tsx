@@ -37,7 +37,7 @@ export default async function TrainDetailsPage({ params }: Props) {
     <Link className="train-back-link" href="/trains">← সব ট্রেন</Link>
     <section className="train-detail-hero">
       <div className="train-detail-hero-copy">
-        <span className="train-section-kicker">BANGLADESH RAILWAY · TRAIN PROFILE</span>
+        <span className="train-section-kicker">TRAINBONDHU · TRAIN PROFILE</span>
         <div className="train-title-line"><h1>{train.name_bn}</h1><span className="train-number-chip">{train.train_code}</span></div>
         <p>{train.name_en}</p>
         <div className="train-route-large"><span>{originName}</span><b>⟶</b><span>{destinationName}</span></div>
