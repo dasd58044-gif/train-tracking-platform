@@ -144,8 +144,13 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
           return position < 0 ? "" : (cells[position] ?? "").trim();
         };
         const sequence = numberOrNull(get("stop_sequence"));
-        if (!get("train_code") || !get("station_code") || sequence === null || sequence < 1) {
-          throw new Error(`CSV row ${rowIndex + 2}: train_code, station_code ও stop_sequence প্রয়োজন।`);
+        const dayOffset = numberOrNull(get("day_offset")) ?? 0;
+        const haltMinutes = numberOrNull(get("halt_minutes"));
+        if (!get("train_code") || !get("station_code") || sequence === null || !Number.isInteger(sequence) || sequence < 1) {
+          throw new Error(`CSV row ${rowIndex + 2}: train_code, station_code ও পূর্ণসংখ্যা stop_sequence প্রয়োজন।`);
+        }
+        if (!Number.isInteger(dayOffset) || (haltMinutes !== null && !Number.isInteger(haltMinutes))) {
+          throw new Error(`CSV row ${rowIndex + 2}: day_offset ও halt_minutes পূর্ণসংখ্যা হতে হবে।`);
         }
         return {
           train_code: get("train_code"),
@@ -155,8 +160,8 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
           stop_sequence: sequence,
           arrival_time: get("arrival_time") || null,
           departure_time: get("departure_time") || null,
-          day_offset: numberOrNull(get("day_offset")) ?? 0,
-          halt_minutes: numberOrNull(get("halt_minutes")),
+          day_offset: dayOffset,
+          halt_minutes: haltMinutes,
           distance_from_origin_km: numberOrNull(get("distance_from_origin_km")),
         };
       });
