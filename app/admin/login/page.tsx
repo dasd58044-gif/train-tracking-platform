@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createSupabaseAuthBrowserClient } from "@/lib/supabase/auth-client";
 
 export default function AdminLoginPage() {
@@ -69,6 +70,9 @@ export default function AdminLoginPage() {
             {busy ? "যাচাই হচ্ছে..." : "সাইন-ইন"}
           </button>
         </form>
+        <p style={{ marginTop: 16 }}>
+          প্রথমবার সেটআপ? <Link href="/admin/bootstrap">প্রথম Super Admin Bootstrap</Link>
+        </p>
       </section>
     </main>
   );
