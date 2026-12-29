@@ -3,14 +3,15 @@ import Link from "next/link";
 import SiteStructuredData from "@/components/seo/site-structured-data";
 import "./globals.css";
 
+const DEFAULT_SITE_URL = "https://train-tracking-platform.vercel.app";
+
 function getSiteBase() {
   try {
-    const raw = process.env.NEXT_PUBLIC_SITE_URL;
-    if (!raw) return undefined;
+    const raw = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL;
     const url = new URL(raw);
-    return url.protocol === "https:" ? url : undefined;
+    return url.protocol === "https:" ? url : new URL(DEFAULT_SITE_URL);
   } catch {
-    return undefined;
+    return new URL(DEFAULT_SITE_URL);
   }
 }
 
@@ -22,9 +23,9 @@ export const metadata: Metadata = {
   description: "বাংলাদেশের ট্রেনের সময়সূচি, স্টেশন, রুট, যাত্রা নির্দেশিকা ও রেলভ্রমণের তথ্য সহজে খুঁজুন।",
   applicationName: "TrainBondhu",
   category: "travel",
-  alternates: siteBase ? { canonical: "/" } : undefined,
+  alternates: { canonical: "/" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
-  openGraph: { type: "website", siteName: "TrainBondhu", title: "TrainBondhu — বাংলাদেশের ট্রেন তথ্য", description: "ট্রেনের সময়সূচি, স্টেশন ও যাত্রা নির্দেশিকা।", locale: "bn_BD", url: siteBase?.toString() },
+  openGraph: { type: "website", siteName: "TrainBondhu", title: "TrainBondhu — বাংলাদেশের ট্রেন তথ্য", description: "ট্রেনের সময়সূচি, স্টেশন ও যাত্রা নির্দেশিকা।", locale: "bn_BD", url: siteBase.toString() },
   twitter: { card: "summary_large_image", title: "TrainBondhu — বাংলাদেশের ট্রেন তথ্য", description: "ট্রেনের সময়সূচি, স্টেশন ও যাত্রা নির্দেশিকা।" },
   manifest: "/manifest.webmanifest",
   formatDetection: { telephone: false, email: false, address: false }

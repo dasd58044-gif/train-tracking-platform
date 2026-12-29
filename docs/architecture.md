@@ -1,62 +1,79 @@
-# Initial Architecture
+# TrainBondhu — Current Architecture
 
 ## Product scope
-The initial product is a responsive train information website for Bangladesh. Mobile applications are a later phase and should reuse the same backend API.
 
-## System boundaries
+TrainBondhu is a Bengali-first train information website for Bangladesh. It is an independent project, not Bangladesh Railway, an authorized ticket seller, or an official live-tracking service.
 
-```text
-Web browser
-   |
-   v
-Next.js + TypeScript
-   |
-   v
-Laravel REST API (/api/v1)
-   |             |
-   v             v
-PostgreSQL     Redis
-   |
-   +-- stations, routes, trains, schedules
-   +-- dated train runs
-   +-- tracking sources and raw observations
-   +-- selected live positions and audit history
+## Implemented system
 
-Future Android/iOS clients ---> same Laravel REST API
-```
+~~~text
+Passenger browser
+       |
+       v
+Next.js App Router + TypeScript (Vercel)
+       |
+       +---- Server Components / route handlers
+       |                 |
+       |                 v
+       |           Supabase Auth + PostgreSQL
+       |
+       +---- Admin UI
+       |       |
+       |       +-- server-side role/permission checks
+       |       +-- reviewed timetable workflows
+       |       +-- audit-related records
+       |
+       +---- MapLibre client map
+               |
+               +-- displays only fresh, verified, public positions
+~~~
 
-## Core domain concepts
-- Railway: operator or railway authority.
-- Station: a named station with verified location and identifiers.
-- Train: a stable service identity, not a particular day's movement.
-- Route: an ordered sequence of stations.
-- Route station: a station's position and scheduled timing on a route.
-- Train run: one dated instance of a train service.
-- Tracking source: an official feed, approved device, or user-report channel.
-- Location observation: immutable raw position or status observation with source and observed-at time.
-- Live position: the currently selected position derived from observations, with freshness and confidence metadata.
+There is no separate Laravel API or Redis service in the current deployed architecture. The HTTP API is implemented in Next.js route handlers. Do not document Laravel/Redis as deployed dependencies unless they are actually added.
 
-## Data principles
-Store raw observations separately from the selected live position. Preserve provenance and timestamps so that a later process can reject bad or stale observations without losing the audit trail. A train's live position must never be represented as official unless it came from a verified official source.
+## Main domain entities
 
-## Initial API areas
-- `GET /api/v1/trains`
-- `GET /api/v1/trains/{train}`
-- `GET /api/v1/stations`
-- `GET /api/v1/stations/{station}`
-- `GET /api/v1/routes/search`
-- `GET /api/v1/live/trains`
-- `GET /api/v1/live/trains/{trainRun}`
+The Supabase schema includes stations, trains, railway zones, data sources, import batches, station aliases, routes, route stations, train schedules, schedule versions, schedule stops, train runs, tracking sources, location observations, live positions, passenger reports, user roles, audit logs and ad placements.
 
-Administrative write endpoints will require authentication, role-based authorization, validation, and audit logging. Tracking-ingestion endpoints will be added only after source authenticity and abuse controls are designed.
+## Data integrity and publication
 
-## Initial entity inventory
-railways, stations, trains, routes, route_stations, schedules, train_runs, tracking_sources, location_observations, live_positions, location_reports, report_verifications, users, favourites, notifications, advertisements, ad_placements, audit_logs, system_settings.
+- Keep provenance (source_id, source reference, verification timestamps and import batches) with imported records.
+- Separate raw location observations from selected live positions.
+- A public live position must be verified, explicitly public and fresh.
+- Never calculate a rail ETA from straight-line GPS distance.
+- ETA requires trusted rail-chainage and positive rolling speed derived from verified observations.
+- Timetable-derived estimates, demo data and passenger reports must never be described as official GPS positions.
+- Unknown operating-day masks and unverified stop sequences must not be published as confirmed data.
 
-This is a planning inventory, not a final migration specification. Relationships, constraints, indexes, retention, and access rules must be reviewed before implementation.
+## Current data limitations
 
-## Realtime and maps
-Use Redis-backed queues/cache where appropriate. Add realtime broadcasting only after the polling/API contract and update frequency are defined. MapLibre is the proposed map renderer; select a tile provider after reviewing attribution, usage limits, and licensing.
+The current database inspection found:
+- 102 station records (99 active and published)
+- 183 train records (181 active and published)
+- 181 route records
+- 181 train-schedule records (78 published)
+- 0 schedule-stop records
+- 4 data-source records (3 active)
 
-## Key external dependency
-Reliable official railway schedules and live tracking feeds are not assumed to be available. Data access, permission, coverage, and update frequency must be verified before promising live tracking functionality.
+These are a point-in-time operational snapshot, not a guarantee that the database has complete national coverage. In particular, the absence of schedule stops prevents complete stop-by-stop route and timetable functionality.
+
+## Tracking boundary
+
+No authorized GPS/TTMS feed is currently connected. The tracking interface should return an honest empty/no-feed state until an authorized source is configured and validated. Community reporting remains disabled by default and must not be enabled until privacy notice, consent where required, retention/deletion, moderation, abuse prevention, correction handling and legal review are complete.
+
+## Admin security
+
+- Authenticate with Supabase Auth.
+- Enforce role permissions on the server for every sensitive action; hiding a button is not authorization.
+- Keep Supabase service-role/secret credentials server-side only.
+- Use least privilege, MFA where available, and audit sensitive administrative changes.
+- Review migrations against the exact target project and back up production before schema changes.
+
+## External dependencies
+
+- Official/publicly authorized railway data is required for authoritative schedules and live tracking.
+- MapLibre requires a tile/style provider; review attribution, availability, usage limits and licensing.
+- Vercel build/deployment availability is subject to the account's current limits.
+
+## Release gates
+
+A release is complete only when GitHub Actions passes tests, TypeScript and production build; the exact database migration has been reviewed and applied to the intended project if needed; Vercel has a READY production deployment for the intended commit; and legal, privacy, data-source and content checks are complete.
