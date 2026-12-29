@@ -1,4 +1,5 @@
 -- Serialize per-reporter rate limits and per-train/station quorum checks.
+create index if not exists passenger_train_reports_reporter_recent_idx on public.passenger_train_reports(reporter_hash, created_at desc);
 create or replace function public.submit_passenger_train_report(
   p_train_code text,
   p_station_id uuid,
