@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "আমাদের সম্পর্কে",
   description: "TrainBondhu কী, কীভাবে কাজ করে এবং এর তথ্যের সীমাবদ্ধতা।",
+  robots: { index: false, follow: true },
 };
 
 export default function AboutPage() {
