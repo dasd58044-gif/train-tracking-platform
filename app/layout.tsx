@@ -58,7 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main>{children}</main>
         <footer className="site-footer">
           <div className="container footer-inner">
-            <div><strong>TrainBondhu</strong><p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p></div>
+            <div><strong>TrainBondhu</strong><p>যাত্রার তথ্য সহজ হোক, নির্ভরযোগ্য হোক।</p><small>TrainBondhu বাংলাদেশ রেলওয়ের সরকারি ওয়েবসাইট বা অনুমোদিত প্রতিনিধি নয়।</small></div>
             <div className="footer-links"><nav aria-label="নীতিমালা ও তথ্য"><Link href="/about">আমাদের সম্পর্কে</Link> · <Link href="/terms">ব্যবহারের শর্ত</Link> · <Link href="/privacy">গোপনীয়তা</Link> · <Link href="/disclaimer">দায়-সীমা</Link> · <Link href="/editorial-policy">সম্পাদনা নীতি</Link> · <Link href="/corrections">সংশোধন</Link> · <Link href="/copyright">কপিরাইট</Link> · <Link href="/contact">যোগাযোগ</Link></nav><p><Link href="/blog">যাত্রা গাইড</Link> · তথ্যের চূড়ান্ত নিশ্চয়তার জন্য সরকারি উৎস দেখুন।</p></div>
           </div>
         </footer>
