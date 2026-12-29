@@ -38,7 +38,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
 
   if (supabase) {
     const result = await supabase.from("trains")
-      .select("id,train_code,name_en,name_bn,train_type,railway_region,origin_station:stations!trains_origin_station_id_fkey(name_en,name_bn),destination_station:stations!trains_destination_station_id_fkey(name_en,name_bn),train_schedules(departure_time,arrival_time,operating_days,operating_days_status,effective_from)")
+      .select("id,train_code,name_en,name_bn,train_type,railway_region,origin_station:stations!trains_origin_station_id_fkey(id,name_en,name_bn),destination_station:stations!trains_destination_station_id_fkey(id,name_en,name_bn),train_schedules(id,departure_time,arrival_time,operating_days,operating_days_status,effective_from,effective_to)")
       .eq("is_published", true).eq("is_active", true).order("train_code").limit(300);
     if (result.error) status = "query-error";
     else {
@@ -48,14 +48,46 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
         const needle = query.toLocaleLowerCase();
         trains = trains.filter((t: any) => [t.train_code,t.name_en,t.name_bn,t.origin_station?.name_en,t.origin_station?.name_bn,t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(needle)));
       }
-      if (routeFrom || routeTo) {
-        const fromNeedle = routeFrom.toLocaleLowerCase();
-        const toNeedle = routeTo.toLocaleLowerCase();
-        trains = trains.filter((t: any) =>
-          (!fromNeedle || [t.origin_station?.name_en,t.origin_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(fromNeedle))) &&
-          (!toNeedle || [t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(toNeedle)))
-        );
-        routeMessage = "এখনকার অনুসন্ধান শুরু ও শেষ স্টেশন মিলিয়ে দেখায়। মধ্যবর্তী স্টপেজ ও তারিখভিত্তিক চলাচল প্রকাশিত হবে কেবল সম্পূর্ণ সরকারি স্টপেজ ডেটা যাচাইয়ের পর।";
+      if (date && /^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+        const weekday = new Date(date + "T00:00:00Z").getUTCDay();
+        trains = trains.filter((t: any) => (t.train_schedules ?? []).some((s: any) =>
+          s.operating_days_status === "known" && s.operating_days !== null &&
+          (s.operating_days & (1 << weekday)) !== 0 &&
+          s.effective_from <= date && (!s.effective_to || s.effective_to >= date)
+        ));
+      }
+      if (routeFrom && routeTo) {
+        const [fromResult, toResult] = await Promise.all([
+          supabase.from("stations").select("id").eq("is_published", true).or(`station_code.ilike.%${routeFrom}%,name_en.ilike.%${routeFrom}%,name_bn.ilike.%${routeFrom}%`).limit(1).maybeSingle(),
+          supabase.from("stations").select("id").eq("is_published", true).or(`station_code.ilike.%${routeTo}%,name_en.ilike.%${routeTo}%,name_bn.ilike.%${routeTo}%`).limit(1).maybeSingle()
+        ]);
+        if (fromResult.data?.id && toResult.data?.id) {
+          const [fromStops, toStops] = await Promise.all([
+            supabase.from("schedule_stops").select("train_schedule_id,stop_sequence").eq("station_id", fromResult.data.id).eq("is_published", true),
+            supabase.from("schedule_stops").select("train_schedule_id,stop_sequence").eq("station_id", toResult.data.id).eq("is_published", true)
+          ]);
+          const destinationBySchedule = new Map((toStops.data ?? []).map((s: any) => [s.train_schedule_id, s.stop_sequence]));
+          const matchingIds = new Set((fromStops.data ?? []).filter((s: any) => destinationBySchedule.has(s.train_schedule_id) && s.stop_sequence < (destinationBySchedule.get(s.train_schedule_id) as number)).map((s: any) => s.train_schedule_id));
+          if (matchingIds.size) {
+            trains = trains.filter((t: any) => (t.train_schedules ?? []).some((s: any) => matchingIds.has(s.id)));
+            routeMessage = "মধ্যবর্তী স্টেশনসহ প্রকাশিত স্টপেজ ক্রম ধরে রুট অনুসন্ধান করা হয়েছে।";
+          } else {
+            const fromNeedle = routeFrom.toLocaleLowerCase();
+            const toNeedle = routeTo.toLocaleLowerCase();
+            trains = trains.filter((t: any) =>
+              [t.origin_station?.name_en,t.origin_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(fromNeedle)) &&
+              [t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(toNeedle))
+            );
+            routeMessage = "এই ডেটাবেজে এখনো যাচাইকৃত মধ্যবর্তী স্টপেজ নেই; তাই শুধু শুরু ও শেষ স্টেশন মিলিয়ে ফল দেখানো হয়েছে।";
+          }
+        } else {
+          trains = [];
+          routeMessage = "স্টেশনটি পাওয়া যায়নি। তালিকার সঠিক নাম বা কোড ব্যবহার করুন।";
+        }
+      } else if (routeFrom || routeTo) {
+        const needle = (routeFrom || routeTo).toLocaleLowerCase();
+        trains = trains.filter((t: any) => [t.origin_station?.name_en,t.origin_station?.name_bn,t.destination_station?.name_en,t.destination_station?.name_bn].some(v => String(v ?? "").toLocaleLowerCase().includes(needle)));
+        routeMessage = "একটি স্টেশন দিয়ে অনুসন্ধান করলে শুধু যাত্রার শুরু বা শেষ স্টেশন মিলে এমন ট্রেন দেখানো হচ্ছে।";
       }
     }
   }
@@ -83,9 +115,9 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
       {routeMessage ? <p className="data-disclaimer"><strong>রুট অনুসন্ধান</strong><span>{routeMessage}</span></p> : null}
       {status === "connected" && trains.length === 0 ? <div className="empty-state"><h2>কোনো মিল পাওয়া যায়নি</h2><p>অন্য নাম, নম্বর বা স্টেশন দিয়ে চেষ্টা করুন।</p></div> : null}
       {trains.length > 0 ? <div className="directory-grid">{trains.map((train: any) => {
-        const schedule = (train.train_schedules ?? []).find((item: any) => item.operating_days_status === "known" && item.is_published);
+        const schedule = (train.train_schedules ?? []).find((item: any) => item.operating_days_status === "known" && item.operating_days !== null);
         return <article className="directory-card" key={train.id}>
-          <div className="directory-card-top"><span className="directory-code">{train.train_code}</span><span className="demo-tag">WTT 54 · 2025</span></div>
+          <div className="directory-card-top"><span className="directory-code">{train.train_code}</span><span className="demo-tag">{train.train_type === "intercity" ? "আন্তঃনগর" : train.train_type === "commuter" ? "কমিউটার" : train.train_type === "mail" ? "মেইল" : "লোকাল"} · WTT 54</span></div>
           <h2><Link href={`/trains/${encodeURIComponent(train.train_code)}`}>{train.name_bn}</Link></h2><p>{train.name_en}</p>
           <p>{train.origin_station?.name_bn ?? "—"} → {train.destination_station?.name_bn ?? "—"}</p>
           {schedule ? <><div className="directory-card-note">ছাড়ে {time(schedule.departure_time)} · পৌঁছে {time(schedule.arrival_time)}</div><div className="directory-card-note">{offDays(schedule.operating_days ?? null)}</div></> : <div className="directory-card-note">সময়সূচি ও সাপ্তাহিক চলাচল যাচাইাধীন · বিস্তারিত দেখুন</div>}
