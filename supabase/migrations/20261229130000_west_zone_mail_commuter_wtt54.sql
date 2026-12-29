@@ -1,7 +1,7 @@
 begin;
 insert into public.stations(station_code,name_en,name_bn,city,station_type,is_demo,is_active,is_published,source_reference,verified_at,source_id)
 select v.code,v.en,v.bn,v.city,'unknown',false,true,true,'Bangladesh Railway WTT No. 54 West Zone, effective 2025-03-10',now(),(select id from public.data_sources where source_key='br_wtt54_west')
-from (values ('DHAKA','Dhaka','ঢাকা','Dhaka'),
+from (values 
 ('CNB','Chapainawabganj','চাঁপাইনবাবগঞ্জ','Chapainawabganj'),
 ('ISH','Ishwardi','ঈশ্বরদী','Ishwardi'),
 ('KHL','Khulna','খুলনা','Khulna'),
