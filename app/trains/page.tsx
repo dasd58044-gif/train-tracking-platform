@@ -32,7 +32,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
   const routeFrom = sanitize(from);
   const routeTo = sanitize(to);
   const supabase = getPublicSupabase();
-  const ad = await getPublicAdPlacement("train_results_bottom");
+  const [middleAd, ad] = await Promise.all([getPublicAdPlacement("content_middle"), getPublicAdPlacement("train_results_bottom")]);
   const stationResult = supabase ? await supabase.from("stations").select("station_code,name_bn,name_en").eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [] };
   const stationOptions = stationResult.data ?? [];
   let trains: any[] = [];
@@ -103,6 +103,7 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
         <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>যাচাইকৃত ট্রেন রেকর্ড</span></div>
       </div>
       <TrainSearchForm query={query} from={routeFrom} to={routeTo} date={date} stations={stationOptions} />
+      <AdSlot placement={middleAd} />
       {status === "not-configured" ? <div className="empty-state"><h2>ডেটাবেজ সংযোগ পাওয়া যায়নি</h2><p>Supabase public environment configuration যাচাই করুন।</p></div> : null}
       {status === "query-error" ? <div className="empty-state"><h2>ট্রেনের তথ্য লোড করা যায়নি</h2><p>ডেটাবেজের public read policy ও migration যাচাই প্রয়োজন।</p></div> : null}
       {routeMessage ? <p className="data-disclaimer"><strong>রুট অনুসন্ধান</strong><span>{routeMessage}</span></p> : null}
