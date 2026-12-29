@@ -98,9 +98,9 @@ export default async function TrainsPage({ searchParams }: { searchParams: Searc
   return (
     <section className="directory-page container">
       <div className="directory-heading">
-        <div><span className="section-kicker">BANGLADESH RAILWAY</span><h1>ট্রেন অনুসন্ধান</h1>
+        <div><span className="section-kicker">TRAINBONDHU DIRECTORY</span><h1>ট্রেন অনুসন্ধান</h1>
           <p className="inner-lead">ট্রেনের নাম, নম্বর, যাত্রার রুট ও তারিখ দিয়ে খুঁজুন।</p></div>
-        <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>যাচাইকৃত ট্রেন রেকর্ড</span></div>
+        <div className="directory-count"><strong>{trains.length.toLocaleString("bn-BD")}</strong><span>প্রকাশিত ট্রেন রেকর্ড</span></div>
       </div>
       <TrainSearchForm query={query} from={routeFrom} to={routeTo} date={date} stations={stationOptions} />
       <AdSlot placement={middleAd} />

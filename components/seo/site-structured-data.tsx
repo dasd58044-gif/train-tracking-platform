@@ -14,7 +14,7 @@ export default function SiteStructuredData() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "TrainBondhu",
-    description: "Train schedules, station information, routes and verified train tracking.",
+    description: "Train schedules, station information, routes and journey guidance. Train-position information is shown only when an authorized, current source is available.",
     inLanguage: ["bn-BD", "en"],
     ...(siteUrl ? { url: siteUrl } : {}),
     potentialAction: siteUrl ? {

@@ -5,6 +5,10 @@ import { createSupabasePublicServerClient } from "@/lib/supabase/public-server";
 
 export const dynamic = "force-dynamic";
 
+// Community reporting stays disabled until the operator has completed privacy,
+// retention, moderation and legal review and explicitly enables it.
+const communityReportsEnabled = process.env.COMMUNITY_REPORTS_ENABLED === "true";
+
 function sameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
   return Boolean(origin && origin === new URL(request.url).origin);
@@ -34,6 +38,9 @@ function isUuid(value: unknown): value is string {
 }
 
 export async function GET(request: NextRequest) {
+  if (!communityReportsEnabled) {
+    return NextResponse.json({ reports: [], dataStatus: "disabled", message: "কমিউনিটি রিপোর্ট ফিচার বর্তমানে চালু নেই।" });
+  }
   const trainCode = new URL(request.url).searchParams.get("trainCode")?.trim().slice(0, 20);
   if (!trainCode) return NextResponse.json({ error: "train_code_required" }, { status: 400 });
   const supabase = createSupabasePublicServerClient();
@@ -41,7 +48,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("public_train_report_consensus")
-    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,independent_reporters,last_reported_at,last_received_at")
+    .select("train_code,train_name_bn,train_name_en,service_date,station_id,station_code,station_name_bn,station_name_en,report_type,distinct_report_tokens,last_reported_at,last_received_at")
     .eq("train_code", trainCode.toUpperCase())
     .eq("service_date", bangladeshDate())
     .order("last_received_at", { ascending: false })
@@ -52,6 +59,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!communityReportsEnabled) {
+    return NextResponse.json({ error: "community_reporting_disabled" }, { status: 503 });
+  }
   if (!sameOrigin(request)) return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -108,9 +118,9 @@ export async function POST(request: NextRequest) {
     accepted: true,
     report: result,
     message: result?.quorum_reached
-      ? "স্বাধীন যাত্রীদের রিপোর্ট মিলে গেছে। অবস্থানটি কমিউনিটি-যাচাইকৃত হয়েছে।"
+      ? "রিপোর্টটি গ্রহণ করা হয়েছে। প্রকাশের আগে দায়িত্বপ্রাপ্ত পর্যালোচকের যাচাই প্রয়োজন।"
       : result?.route_verified
-        ? "রিপোর্ট গ্রহণ করা হয়েছে। অন্য স্বাধীন রিপোর্টের সঙ্গে মিললে প্রকাশ করা হবে।"
+        ? "রিপোর্টটি গ্রহণ করা হয়েছে। এটি এখনো প্রকাশিত বা যাচাইকৃত নয়।"
         : "রিপোর্ট গ্রহণ করা হয়েছে, তবে এই ট্রেনের যাচাইকৃত স্টপেজ তালিকা না থাকায় এখনো লাইভ হিসেবে প্রকাশ করা যাবে না।",
   }, { status: 202 });
 }

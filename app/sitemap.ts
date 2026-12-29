@@ -15,7 +15,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: new URL("/", base).toString(), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: new URL("/trains", base).toString(), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: new URL("/stations", base).toString(), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
-    { url: new URL("/tracking", base).toString(), lastModified: now, changeFrequency: "always", priority: 0.9 },
     { url: new URL("/blog", base).toString(), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     ...articles.map((article) => ({
       url: new URL(`/blog/${article.slug}`, base).toString(),

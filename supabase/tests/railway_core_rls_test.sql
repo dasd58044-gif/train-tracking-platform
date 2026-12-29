@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(22);
 
 select ok(has_table_privilege('anon', 'public.stations', 'select'),
   'anonymous users can read the public station directory');
@@ -23,6 +23,22 @@ select ok(not has_function_privilege('anon', 'public.submit_passenger_train_repo
   'anonymous users cannot directly call the privileged report submission RPC');
 select ok(has_function_privilege('service_role', 'public.submit_passenger_train_report(text,uuid,text,date,text)', 'execute'),
   'the server-side service role can call the protected report submission RPC');
+
+select ok(not has_function_privilege('authenticated', 'public.submit_passenger_train_report(text,uuid,text,date,text)', 'execute'),
+  'authenticated users cannot directly call the privileged report submission RPC');
+select ok(exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='public_train_report_consensus'
+    and column_name='distinct_report_tokens'
+), 'the public consensus view labels pseudonymous report tokens accurately');
+select ok(not exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='public_train_report_consensus'
+    and column_name='reporter_hash'
+), 'the public consensus view never exposes raw reporter hashes');
+select ok(position('automatically verified' in lower(pg_get_functiondef(
+  'public.submit_passenger_train_report(text,uuid,text,date,text)'::regprocedure
+))) = 0, 'passenger reports are not automatically verified by matching pseudonymous hashes');
 
 select ok(not has_table_privilege('anon', 'public.tracking_sources', 'select,insert,update,delete'),
   'anonymous users cannot access tracking source configuration');
