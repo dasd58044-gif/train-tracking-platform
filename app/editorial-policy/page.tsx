@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "সম্পাদনা ও তথ্য যাচাই নীতি",
   description: "TrainBondhu কীভাবে উৎস যাচাই, তথ্য লেখা, হালনাগাদ ও সংশোধন করে।",
+  robots: { index: false, follow: true },
 };
 
 export default function EditorialPolicyPage() {
