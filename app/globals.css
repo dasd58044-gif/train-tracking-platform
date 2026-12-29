@@ -418,3 +418,13 @@ button,a { -webkit-tap-highlight-color: transparent; }
 .welcome-copy-compact h1 { font-size: clamp(30px,3.6vw,42px); line-height:1.2; }
 .welcome-copy-compact > p { max-width:420px; font-size:13px; }
 @media(max-width:760px) { .home-hero-compact { padding:22px 0 20px; } .home-layout-compact { gap:16px; } }
+
+/* Keep the second Bengali hero headline line on one line on small screens. */
+@media (max-width: 760px) {
+  .welcome-copy-compact h1 em {
+    display: block;
+    white-space: nowrap;
+    font-size: clamp(19px, 6.1vw, 23px);
+    letter-spacing: -0.35px;
+  }
+}
