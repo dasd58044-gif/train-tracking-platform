@@ -20,7 +20,7 @@ type CommunityReport = {
   train_name_bn: string;
   station_name_bn: string;
   report_type: "at_station" | "departed" | "approaching";
-  independent_reporters: number;
+  distinct_report_tokens: number;
   last_reported_at: string;
 };
 
