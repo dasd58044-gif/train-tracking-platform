@@ -20,7 +20,7 @@ const popularRoutes = [
 export default async function HomePage() {
   const homeAd = await getPublicAdPlacement("home_below_routes");
   const db = getPublicSupabase();
-  const { data: trainRows } = db ? await db.from("trains").select("train_code,name_bn,name_en,origin_station:stations!trains_origin_station_id_fkey(name_bn),destination_station:stations!trains_destination_station_id_fkey(name_bn)).eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [] };
+  const { data: trainRows } = db ? await db.from("trains").select(`train_code,name_bn,name_en,origin_station:stations!trains_origin_station_id_fkey(name_bn),destination_station:stations!trains_destination_station_id_fkey(name_bn)`).eq("is_published", true).eq("is_active", true).order("name_bn").limit(500) : { data: [] };
   const trainOptions = (trainRows ?? []).map((train) => ({ train_code: train.train_code, name_bn: train.name_bn, name_en: train.name_en, origin_name: train.origin_station?.[0]?.name_bn ?? "", destination_name: train.destination_station?.[0]?.name_bn ?? "" }));
   return (
     <div className="home-shell">
