@@ -27,6 +27,26 @@ type DraftStop = {
   halt_minutes: number | null;
 };
 
+type StagedImport = {
+  id: string;
+  row_count: number;
+  rows: ImportRow[];
+  status: "pending_review" | "approved" | "rejected" | "superseded";
+  source_reference: string;
+  created_at: string;
+  review_note: string | null;
+  schedule_versions: { version_code: string; status: string };
+  data_sources: { source_key: string; source_name: string };
+};
+
+type DraftVersion = {
+  id: string;
+  version_code: string;
+  scope_key: string;
+  effective_from: string;
+  data_sources: { source_key: string; source_name: string };
+};
+
 type DraftSchedule = {
   schedule_id: string;
   train_code: string;
@@ -88,6 +108,10 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [drafts, setDrafts] = useState<DraftSchedule[]>([]);
+  const [draftVersions, setDraftVersions] = useState<DraftVersion[]>([]);
+  const [scheduleVersionCode, setScheduleVersionCode] = useState("");
+  const [stagedImports, setStagedImports] = useState<StagedImport[]>([]);
+  const [reviewingId, setReviewingId] = useState("");
   const [loadingDrafts, setLoadingDrafts] = useState(true);
   const [busy, setBusy] = useState(false);
   const [publishingId, setPublishingId] = useState("");
@@ -108,7 +132,24 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
     }
   }
 
-  useEffect(() => { void refreshDrafts(); }, []);
+  async function refreshStaging() {
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error("Private staging তালিকা লোড করা যায়নি।");
+      const versions = payload.draft_versions ?? [];
+      setDraftVersions(versions);
+      setStagedImports(payload.staging_records ?? []);
+      setScheduleVersionCode((current: string) =>
+        current && versions.some((version: DraftVersion) => version.version_code === current)
+          ? current
+          : versions[0]?.version_code ?? "");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Staging তালিকা লোড হয়নি।");
+    }
+  }
+
+  useEffect(() => { void refreshDrafts(); void refreshStaging(); }, []);
 
   function onSourceChange(value: string) {
     setSourceKey(value);
@@ -187,21 +228,49 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/v1/admin/timetable/stop-import", {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ source_key: sourceKey, source_reference: sourceReference.trim(), rows }),
+        body: JSON.stringify({ schedule_version_code: scheduleVersionCode, source_key: sourceKey, source_reference: sourceReference.trim(), rows }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message ?? "Stop data import করা যায়নি।");
-      setMessage(`${payload.result?.rows_accepted ?? rows.length}টি stop row draft হিসেবে import হয়েছে। ${payload.result?.new_station_drafts ?? 0}টি নতুন station draft তৈরি হয়েছে।`);
+      setMessage(`${payload.result?.rows_staged ?? rows.length}টি stop row private staging-এ জমা হয়েছে। এখনো public নয়।`);
       setRows([]);
       setFileName("");
-      await refreshDrafts();
+      await refreshStaging();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Import ব্যর্থ হয়েছে।");
     } finally {
       setBusy(false);
+    }
+  }
+
+
+  async function reviewStaging(stagingId: string, decision: "approved" | "rejected") {
+    setReviewingId(stagingId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage/review", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          staging_id: stagingId,
+          decision,
+          review_note: decision === "approved" ? "Admin reviewed staged source rows." : "Rejected during admin review.",
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message ?? "Review decision সংরক্ষণ করা যায়নি।");
+      setMessage(decision === "approved"
+        ? "Staging review approved হয়েছে। এটি এখনো public হয়নি; timetable version প্রকাশ ও পরবর্তী guarded import প্রয়োজন।"
+        : "Staging record rejected হয়েছে। এটি public হয়নি।");
+      await refreshStaging();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Review ব্যর্থ হয়েছে।");
+    } finally {
+      setReviewingId("");
     }
   }
 
@@ -268,7 +337,7 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
                 ))}
               </div>
               {rows.length > 8 ? <small>আরও {rows.length - 8}টি row import-এর সময় যাচাই হবে।</small> : null}
-              <button className="search-button" type="button" onClick={() => void importDrafts()} disabled={busy || !sourceReference.trim()}>
+              <button className="search-button" type="button" onClick={() => void importDrafts()} disabled={busy || !sourceReference.trim() || !scheduleVersionCode}>
                 {busy ? "Draft import হচ্ছে..." : "Draft হিসেবে Import করুন"}
               </button>
             </div>
