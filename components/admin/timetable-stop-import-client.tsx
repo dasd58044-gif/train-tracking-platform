@@ -31,7 +31,7 @@ type StagedImport = {
   id: string;
   row_count: number;
   rows: ImportRow[];
-  status: "pending_review" | "approved" | "rejected" | "superseded";
+  status: "pending_review" | "approved" | "rejected" | "promoted" | "superseded";
   source_reference: string;
   created_at: string;
   review_note: string | null;
