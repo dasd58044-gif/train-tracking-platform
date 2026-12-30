@@ -49,6 +49,7 @@ declare
   v_source_id uuid;
   v_authority text;
   v_status text;
+  v_version_matches integer;
   v_stage_id uuid;
   v_row record;
   v_rows integer := 0;
@@ -79,13 +80,16 @@ begin
     raise exception using errcode='42501', message='timetable_write_permission_required';
   end if;
 
-  select sv.id, sv.source_id, sv.status
-    into v_version_id, v_version_source_id, v_status
+  select min(sv.id), min(sv.source_id), min(sv.status), count(*)::integer
+    into v_version_id, v_version_source_id, v_status, v_version_matches
   from public.schedule_versions sv
   where sv.version_code = trim(p_schedule_version_code);
 
-  if v_version_id is null then
+  if coalesce(v_version_matches, 0) = 0 then
     raise exception using errcode='P0002', message='schedule_version_not_found';
+  end if;
+  if v_version_matches <> 1 then
+    raise exception using errcode='21000', message='schedule_version_code_is_ambiguous';
   end if;
   if v_status <> 'draft' then
     raise exception using errcode='23514', message='only_draft_versions_can_be_staged';
@@ -452,7 +456,8 @@ begin
           source_id = excluded.source_id,
           is_published = false,
           verified_at = null
-      where existing.is_published = false;
+      where existing.is_published = false
+        and existing.source_id = excluded.source_id;
 
     if not exists (
       select 1 from public.schedule_stops ss
@@ -477,7 +482,8 @@ begin
             source_id = excluded.source_id,
             is_published = false,
             verified_at = null
-        where existing_route.is_published = false;
+        where existing_route.is_published = false
+        and existing_route.source_id = excluded.source_id;
 
       if not exists (
         select 1 from public.route_stations rs
