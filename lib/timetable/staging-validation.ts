@@ -34,6 +34,8 @@ export function validateStagedStopRows(input: unknown): string | null {
     if (halt !== null && (!Number.isInteger(halt) || halt < 0 || halt > 1440)) return "invalid_halt_minutes";
     const distance = row.distance_from_origin_km ?? null;
     if (distance !== null && (typeof distance !== "number" || !Number.isFinite(distance) || distance < 0)) return "invalid_route_distance";
+    if ((row.station_name_en !== undefined && row.station_name_en !== null && typeof row.station_name_en !== "string") ||
+      (row.station_name_bn !== undefined && row.station_name_bn !== null && typeof row.station_name_bn !== "string")) return "invalid_station_name_type";
     const hasEn = typeof row.station_name_en === "string" && row.station_name_en.trim().length > 0;
     const hasBn = typeof row.station_name_bn === "string" && row.station_name_bn.trim().length > 0;
     if (hasEn !== hasBn) return "station_names_must_be_bilingual";
