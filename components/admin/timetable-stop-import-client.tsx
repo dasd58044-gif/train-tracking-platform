@@ -27,6 +27,26 @@ type DraftStop = {
   halt_minutes: number | null;
 };
 
+type StagedImport = {
+  id: string;
+  row_count: number;
+  rows: ImportRow[];
+  status: "pending_review" | "approved" | "rejected" | "promoted" | "superseded";
+  source_reference: string;
+  created_at: string;
+  review_note: string | null;
+  schedule_versions: { version_code: string; status: string; is_current: boolean; effective_from: string; effective_to: string | null };
+  data_sources: { source_key: string; source_name: string };
+};
+
+type DraftVersion = {
+  id: string;
+  version_code: string;
+  scope_key: string;
+  effective_from: string;
+  data_sources: { source_key: string; source_name: string };
+};
+
 type DraftSchedule = {
   schedule_id: string;
   train_code: string;
@@ -88,6 +108,10 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [drafts, setDrafts] = useState<DraftSchedule[]>([]);
+  const [draftVersions, setDraftVersions] = useState<DraftVersion[]>([]);
+  const [scheduleVersionCode, setScheduleVersionCode] = useState("");
+  const [stagedImports, setStagedImports] = useState<StagedImport[]>([]);
+  const [reviewingId, setReviewingId] = useState("");
   const [loadingDrafts, setLoadingDrafts] = useState(true);
   const [busy, setBusy] = useState(false);
   const [publishingId, setPublishingId] = useState("");
@@ -108,14 +132,26 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
     }
   }
 
-  useEffect(() => { void refreshDrafts(); }, []);
-
-  function onSourceChange(value: string) {
-    setSourceKey(value);
-    setSourceReference(value === "br_wtt54_east"
-      ? "Bangladesh Railway WTT-54 East Zone, effective 10 March 2025"
-      : "Bangladesh Railway WTT-54 West Zone, effective 10 March 2025");
+  async function refreshStaging() {
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error("Private staging তালিকা লোড করা যায়নি।");
+      const versions = payload.draft_versions ?? [];
+      setDraftVersions(versions);
+      setStagedImports(payload.staging_records ?? []);
+      const selected = versions.find((version: DraftVersion) => version.version_code === scheduleVersionCode) ?? versions[0];
+      setScheduleVersionCode(selected?.version_code ?? "");
+      if (selected) {
+        setSourceKey(selected.data_sources.source_key);
+        setSourceReference(selected.data_sources.source_name + " · effective " + selected.effective_from);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Staging তালিকা লোড হয়নি।");
+    }
   }
+
+  useEffect(() => { void refreshDrafts(); void refreshStaging(); }, []);
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -187,21 +223,74 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/v1/admin/timetable/stop-import", {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ source_key: sourceKey, source_reference: sourceReference.trim(), rows }),
+        body: JSON.stringify({ schedule_version_code: scheduleVersionCode, source_key: sourceKey, source_reference: sourceReference.trim(), rows }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message ?? "Stop data import করা যায়নি।");
-      setMessage(`${payload.result?.rows_accepted ?? rows.length}টি stop row draft হিসেবে import হয়েছে। ${payload.result?.new_station_drafts ?? 0}টি নতুন station draft তৈরি হয়েছে।`);
+      setMessage(`${payload.result?.rows_staged ?? rows.length}টি stop row private staging-এ জমা হয়েছে। এখনো public নয়।`);
       setRows([]);
       setFileName("");
-      await refreshDrafts();
+      await refreshStaging();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Import ব্যর্থ হয়েছে।");
     } finally {
       setBusy(false);
+    }
+  }
+
+
+  async function reviewStaging(stagingId: string, decision: "approved" | "rejected") {
+    setReviewingId(stagingId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage/review", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          staging_id: stagingId,
+          decision,
+          review_note: decision === "approved" ? "Admin reviewed staged source rows." : "Rejected during admin review.",
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message ?? "Review decision সংরক্ষণ করা যায়নি।");
+      setMessage(decision === "approved"
+        ? "Staging review approved হয়েছে। এটি এখনো public হয়নি; timetable version প্রকাশ ও পরবর্তী guarded import প্রয়োজন।"
+        : "Staging record rejected হয়েছে। এটি public হয়নি।");
+      await refreshStaging();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Review ব্যর্থ হয়েছে।");
+    } finally {
+      setReviewingId("");
+    }
+  }
+
+
+  async function promoteStaging(stagingId: string) {
+    setReviewingId(stagingId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage/promote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ staging_id: stagingId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message ?? "Approved staging promote করা যায়নি।");
+      setMessage(
+        `${payload.result?.rows_promoted ?? 0}টি stop unpublished draft হিসেবে যুক্ত হয়েছে। ${payload.result?.new_station_drafts ?? 0}টি নতুন station draft হয়েছে। Station approval ও stop publication এখনো বাকি।`,
+      );
+      await refreshStaging();
+      await refreshDrafts();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Promotion ব্যর্থ হয়েছে।");
+    } finally {
+      setReviewingId("");
     }
   }
 
@@ -235,11 +324,29 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
         <div className="timetable-import-form">
           <label>
             সরকারি উৎস
-            <select value={sourceKey} onChange={(event) => onSourceChange(event.target.value)}>
+            <select value={sourceKey} disabled>
               <option value="br_wtt54_west">Bangladesh Railway WTT-54 · West Zone</option>
               <option value="br_wtt54_east">Bangladesh Railway WTT-54 · East Zone</option>
             </select>
           </label>
+          <label>
+            Draft timetable version
+            <select value={scheduleVersionCode} onChange={(event) => {
+              const selected = draftVersions.find((version) => version.version_code === event.target.value);
+              setScheduleVersionCode(event.target.value);
+              if (selected) {
+                setSourceKey(selected.data_sources.source_key);
+                setSourceReference(selected.data_sources.source_name + " · effective " + selected.effective_from);
+              }
+            }} disabled={!draftVersions.length}>
+              {draftVersions.map((version) => (
+                <option key={version.id} value={version.version_code}>
+                  {version.version_code} · {version.data_sources.source_name} · {version.effective_from}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!draftVersions.length ? <small>কোনো Draft timetable version পাওয়া যায়নি। আগে একটি Draft version তৈরি করতে হবে।</small> : null}
           <label>
             Source reference / কার্যকর তারিখ
             <input value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} maxLength={500} />
@@ -268,7 +375,7 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
                 ))}
               </div>
               {rows.length > 8 ? <small>আরও {rows.length - 8}টি row import-এর সময় যাচাই হবে।</small> : null}
-              <button className="search-button" type="button" onClick={() => void importDrafts()} disabled={busy || !sourceReference.trim()}>
+              <button className="search-button" type="button" onClick={() => void importDrafts()} disabled={busy || !sourceReference.trim() || !scheduleVersionCode}>
                 {busy ? "Draft import হচ্ছে..." : "Draft হিসেবে Import করুন"}
               </button>
             </div>
@@ -276,6 +383,62 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
         </div>
         {error ? <p role="alert" className="passenger-report-error">{error}</p> : null}
         {message ? <p role="status" className="passenger-report-message">{message}</p> : null}
+      </section>
+
+      <section style={{ display: "grid", gap: 12 }}>
+        <div className="directory-heading">
+          <div>
+            <span className="section-kicker">PRIVATE REVIEW QUEUE</span>
+            <h2>Staged Stop Imports</h2>
+            <p className="inner-lead">CSV rows এখানে private থাকবে। Review approve করলেও এগুলো public train page-এ যাবে না।</p>
+          </div>
+          <button className="button button-quiet" type="button" onClick={() => void refreshStaging()}>রিফ্রেশ</button>
+        </div>
+        {!stagedImports.length ? <div className="empty-state"><h2>কোনো staged import নেই</h2><p>উপরের form থেকে সরকারি উৎসের CSV staging করুন।</p></div> : null}
+        {stagedImports.map((item) => (
+          <article className="shortcut-card timetable-draft-card" key={item.id}>
+            <div className="report-review-top">
+              <div>
+                <strong>{item.schedule_versions.version_code}</strong>
+                <small>{item.data_sources.source_name} · {item.row_count} rows · {new Date(item.created_at).toLocaleString()}</small>
+              </div>
+              <span className="train-data-pill pending">{item.status}</span>
+            </div>
+            <small>Source reference: {item.source_reference}</small>
+            <div className="timetable-preview-table">
+              {item.rows.slice(0, 10).map((row, index) => (
+                <div key={row.train_code + row.stop_sequence + index}>
+                  <b>{row.train_code}</b><span>{row.station_code}</span>
+                  <span>#{row.stop_sequence}</span>
+                  <span>{row.arrival_time ?? "—"} / {row.departure_time ?? "—"}</span>
+                </div>
+              ))}
+            </div>
+            {item.rows.length > 10 ? <small>আরও {item.rows.length - 10}টি row private staging-এ আছে।</small> : null}
+            {item.review_note ? <small>Review note: {item.review_note}</small> : null}
+            {canPublish && item.status === "pending_review" ? (
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button className="button button-primary" type="button" disabled={reviewingId === item.id} onClick={() => void reviewStaging(item.id, "approved")}>
+                  Approve review (public নয়)
+                </button>
+                <button className="button button-quiet" type="button" disabled={reviewingId === item.id} onClick={() => void reviewStaging(item.id, "rejected")}>
+                  Reject
+                </button>
+              </div>
+            ) : null}
+            {canPublish && item.status === "approved" && item.schedule_versions.status === "published" && item.schedule_versions.is_current ? (
+              <button className="button button-primary" type="button" disabled={reviewingId === item.id} onClick={() => void promoteStaging(item.id)}>
+                {reviewingId === item.id ? "Draft import হচ্ছে..." : "Approved rows → private stop drafts"}
+              </button>
+            ) : null}
+            {item.status === "approved" && item.schedule_versions.status !== "published" ? (
+              <small>Timetable version এখনো Draft। Version আনুষ্ঠানিকভাবে publish/current না হওয়া পর্যন্ত stop rows promote করা যাবে না।</small>
+            ) : null}
+            {item.status === "promoted" ? (
+              <small>Stop rows draft হিসেবে import হয়েছে। Station review এবং তারপর stop publication প্রয়োজন।</small>
+            ) : null}
+          </article>
+        ))}
       </section>
 
       <section style={{ display: "grid", gap: 12 }}>
