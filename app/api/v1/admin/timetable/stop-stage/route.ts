@@ -9,6 +9,35 @@ function sameOrigin(request: NextRequest) {
   return Boolean(origin && origin === new URL(request.url).origin);
 }
 
+export async function GET() {
+  const auth = await requirePermission("timetable:write");
+  if (!auth.ok) return auth.response;
+  const admin = createSupabaseAdminClient();
+  if (!admin) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
+
+  const [versionsResult, stagesResult] = await Promise.all([
+    admin.from("schedule_versions")
+      .select("id,version_code,scope_key,effective_from,status,data_sources!inner(source_key,source_name)")
+      .eq("status", "draft")
+      .order("effective_from", { ascending: false })
+      .limit(50),
+    admin.from("timetable_stop_import_staging")
+      .select("id,schedule_version_id,source_id,source_reference,row_count,rows,status,created_at,reviewed_at,review_note,schedule_versions!inner(version_code,status),data_sources!inner(source_key,source_name)")
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  if (versionsResult.error || stagesResult.error) {
+    return NextResponse.json({ error: "staging_records_unavailable" }, { status: 503 });
+  }
+
+  return NextResponse.json({
+    draft_versions: versionsResult.data ?? [],
+    staging_records: stagesResult.data ?? [],
+    public_visibility: false,
+  });
+}
+
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
