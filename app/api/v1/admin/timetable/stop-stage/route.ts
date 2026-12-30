@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requirePermission } from "@/lib/auth/require-permission";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { validateStagedStopRows } from "@/lib/timetable/staging-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,11 @@ export async function POST(request: NextRequest) {
     body.rows.length > 2000
   ) {
     return NextResponse.json({ error: "invalid_staging_payload" }, { status: 400 });
+  }
+
+  const rowValidationError = validateStagedStopRows(body.rows);
+  if (rowValidationError) {
+    return NextResponse.json({ error: rowValidationError }, { status: 400 });
   }
 
   const admin = createSupabaseAdminClient();
