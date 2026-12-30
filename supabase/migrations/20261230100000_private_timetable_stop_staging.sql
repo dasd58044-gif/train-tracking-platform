@@ -478,6 +478,16 @@ begin
             is_published = false,
             verified_at = null
         where existing_route.is_published = false;
+
+      if not exists (
+        select 1 from public.route_stations rs
+        where rs.route_id = v_route_id
+          and rs.sequence_no = v_row.stop_sequence
+          and rs.station_id = v_station_id
+          and rs.is_published = false
+      ) then
+        raise exception using errcode='23505', message='published_route_station_conflict';
+      end if;
     end if;
   end loop;
 
