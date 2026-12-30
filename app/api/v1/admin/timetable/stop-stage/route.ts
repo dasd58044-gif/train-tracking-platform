@@ -17,12 +17,12 @@ export async function GET() {
 
   const [versionsResult, stagesResult] = await Promise.all([
     admin.from("schedule_versions")
-      .select("id,version_code,scope_key,effective_from,status,data_sources!inner(source_key,source_name)")
+      .select("id,version_code,scope_key,effective_from,effective_to,status,is_current,data_sources!inner(source_key,source_name)")
       .eq("status", "draft")
       .order("effective_from", { ascending: false })
       .limit(50),
     admin.from("timetable_stop_import_staging")
-      .select("id,schedule_version_id,source_id,source_reference,row_count,rows,status,created_at,reviewed_at,review_note,schedule_versions!inner(version_code,status),data_sources!inner(source_key,source_name)")
+      .select("id,schedule_version_id,source_id,source_reference,row_count,rows,status,created_at,reviewed_at,review_note,schedule_versions!inner(version_code,status,is_current,effective_from,effective_to),data_sources!inner(source_key,source_name)")
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
