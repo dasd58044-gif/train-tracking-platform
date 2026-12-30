@@ -153,13 +153,6 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
 
   useEffect(() => { void refreshDrafts(); void refreshStaging(); }, []);
 
-  function onSourceChange(value: string) {
-    setSourceKey(value);
-    setSourceReference(value === "br_wtt54_east"
-      ? "Bangladesh Railway WTT-54 East Zone, effective 10 March 2025"
-      : "Bangladesh Railway WTT-54 West Zone, effective 10 March 2025");
-  }
-
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     setError("");
