@@ -10,7 +10,7 @@ create table if not exists public.timetable_stop_import_staging (
   rows jsonb not null check (jsonb_typeof(rows) = 'array'),
   row_count integer not null check (row_count between 2 and 2000),
   status text not null default 'pending_review'
-    check (status in ('pending_review','rejected','superseded')),
+    check (status in ('pending_review','approved','rejected','superseded')),
   created_at timestamptz not null default now(),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users(id) on delete restrict,
@@ -37,8 +37,8 @@ create or replace function public.stage_train_schedule_stop_rows(
 )
 returns jsonb
 language plpgsql
-security definer
-set search_path = public, pg_temp
+security invoker
+set search_path = ''
 as $$
 declare
   v_version_id uuid;
@@ -208,4 +208,77 @@ $$;
 revoke all on function public.stage_train_schedule_stop_rows(uuid,text,text,text,jsonb)
   from public, anon, authenticated;
 grant execute on function public.stage_train_schedule_stop_rows(uuid,text,text,text,jsonb)
+  to service_role;
+
+
+create or replace function public.review_train_schedule_stop_staging(
+  p_actor_id uuid,
+  p_staging_id uuid,
+  p_decision text,
+  p_review_note text default null
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_row public.timetable_stop_import_staging%rowtype;
+begin
+  if p_actor_id is null or p_staging_id is null
+    or p_decision not in ('approved','rejected')
+    or (p_review_note is not null and length(p_review_note) > 1000) then
+    raise exception using errcode='22023', message='invalid_review_request';
+  end if;
+
+  if not exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = p_actor_id and ur.revoked_at is null
+      and ur.role in ('super_admin','admin')
+  ) then
+    raise exception using errcode='42501', message='timetable_review_permission_required';
+  end if;
+
+  select * into v_row
+  from public.timetable_stop_import_staging
+  where id = p_staging_id
+  for update;
+
+  if not found then
+    raise exception using errcode='P0002', message='staging_record_not_found';
+  end if;
+  if v_row.status <> 'pending_review' then
+    raise exception using errcode='23514', message='staging_record_already_reviewed';
+  end if;
+
+  update public.timetable_stop_import_staging
+  set status = p_decision,
+      reviewed_at = now(),
+      reviewed_by = p_actor_id,
+      review_note = nullif(trim(p_review_note), '')
+  where id = p_staging_id;
+
+  insert into public.admin_audit_logs(actor_id, action, target_table, target_id, metadata)
+  values (
+    p_actor_id,
+    case when p_decision = 'approved' then 'timetable.stops.approve_stage' else 'timetable.stops.reject_stage' end,
+    'timetable_stop_import_staging',
+    p_staging_id,
+    jsonb_build_object('decision', p_decision, 'row_count', v_row.row_count,
+                       'schedule_version_id', v_row.schedule_version_id,
+                       'review_note', nullif(trim(p_review_note), ''))
+  );
+
+  return jsonb_build_object(
+    'staging_id', p_staging_id,
+    'status', p_decision,
+    'rows_reviewed', v_row.row_count,
+    'publicly_visible', false
+  );
+end;
+$$;
+
+revoke all on function public.review_train_schedule_stop_staging(uuid,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function public.review_train_schedule_stop_staging(uuid,uuid,text,text)
   to service_role;
