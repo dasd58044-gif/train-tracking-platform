@@ -10,11 +10,14 @@ create table if not exists public.timetable_stop_import_staging (
   rows jsonb not null check (jsonb_typeof(rows) = 'array'),
   row_count integer not null check (row_count between 2 and 2000),
   status text not null default 'pending_review'
-    check (status in ('pending_review','approved','rejected','superseded')),
+    check (status in ('pending_review','approved','rejected','promoted','superseded')),
   created_at timestamptz not null default now(),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users(id) on delete restrict,
   review_note text,
+  promoted_at timestamptz,
+  promoted_by uuid references auth.users(id) on delete restrict,
+  import_batch_id uuid references public.import_batches(id) on delete restrict,
   constraint timetable_stop_staging_row_count_matches
     check (jsonb_array_length(rows) = row_count)
 );
@@ -165,6 +168,22 @@ begin
     raise exception using errcode='22023', message='each_train_needs_at_least_two_stops';
   end if;
 
+
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_rows) as x(train_code text, station_code text,
+      station_name_en text, station_name_bn text, stop_sequence integer,
+      arrival_time text, departure_time text, day_offset smallint,
+      halt_minutes smallint, distance_from_origin_km numeric)
+    group by upper(trim(x.train_code))
+    having min(x.stop_sequence) <> 1
+      or max(x.stop_sequence) <> count(*)
+      or count(distinct upper(trim(x.station_code))) <> count(*)
+      or (count(x.distance_from_origin_km) <> 0 and count(x.distance_from_origin_km) <> count(*))
+  ) then
+    raise exception using errcode='22023', message='stop_sequence_or_route_distance_incomplete';
+  end if;
+
   insert into public.timetable_stop_import_staging(
     schedule_version_id, source_id, created_by, source_reference, rows, row_count
   ) values (
@@ -281,4 +300,210 @@ $$;
 revoke all on function public.review_train_schedule_stop_staging(uuid,uuid,text,text)
   from public, anon, authenticated;
 grant execute on function public.review_train_schedule_stop_staging(uuid,uuid,text,text)
+  to service_role;
+
+
+create or replace function public.promote_train_schedule_stop_staging(
+  p_actor_id uuid,
+  p_staging_id uuid
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_stage public.timetable_stop_import_staging%rowtype;
+  v_version public.schedule_versions%rowtype;
+  v_source_id uuid;
+  v_schedule_id uuid;
+  v_route_id uuid;
+  v_station_id uuid;
+  v_station_source_id uuid;
+  v_station_published boolean;
+  v_train_id uuid;
+  v_row record;
+  v_rows integer := 0;
+  v_new_stations integer := 0;
+  v_batch_id uuid;
+begin
+  if p_actor_id is null or p_staging_id is null then
+    raise exception using errcode='22023', message='invalid_promotion_request';
+  end if;
+
+  if not exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = p_actor_id and ur.revoked_at is null
+      and ur.role in ('super_admin','admin')
+  ) then
+    raise exception using errcode='42501', message='timetable_publish_permission_required';
+  end if;
+
+  select * into v_stage
+  from public.timetable_stop_import_staging
+  where id = p_staging_id
+  for update;
+
+  if not found then
+    raise exception using errcode='P0002', message='staging_record_not_found';
+  end if;
+  if v_stage.status <> 'approved' then
+    raise exception using errcode='23514', message='staging_must_be_approved_before_promotion';
+  end if;
+
+  select * into v_version
+  from public.schedule_versions
+  where id = v_stage.schedule_version_id
+  for share;
+
+  if v_version.status <> 'published'
+    or v_version.is_current <> true
+    or v_version.effective_from > current_date
+    or (v_version.effective_to is not null and v_version.effective_to < current_date)
+    or v_version.source_id is distinct from v_stage.source_id then
+    raise exception using errcode='23514', message='schedule_version_not_current_published_or_source_mismatch';
+  end if;
+
+  if not exists (
+    select 1 from public.data_sources ds
+    where ds.id = v_stage.source_id and ds.is_active = true
+      and ds.authority_level in ('official','authorized_partner')
+  ) then
+    raise exception using errcode='42501', message='official_source_not_active';
+  end if;
+
+  insert into public.import_batches(
+    source_id, dataset_type, source_version, status, rows_seen, rows_accepted, imported_at, notes
+  ) values (
+    v_stage.source_id, 'schedules', v_version.version_code, 'imported',
+    v_stage.row_count, v_stage.row_count, now(),
+    left('Promoted from staging ' || v_stage.id::text || ': ' || v_stage.source_reference, 500)
+  ) returning id into v_batch_id;
+
+  for v_row in
+    select * from jsonb_to_recordset(v_stage.rows) as x(
+      train_code text,
+      station_code text,
+      station_name_en text,
+      station_name_bn text,
+      stop_sequence integer,
+      arrival_time text,
+      departure_time text,
+      day_offset smallint,
+      halt_minutes smallint,
+      distance_from_origin_km numeric
+    )
+    order by upper(trim(x.train_code)), x.stop_sequence
+  loop
+    v_rows := v_rows + 1;
+
+    select ts.id, ts.route_id, ts.train_id
+      into v_schedule_id, v_route_id, v_train_id
+    from public.train_schedules ts
+    join public.trains t on t.id = ts.train_id
+    where ts.schedule_version_id = v_stage.schedule_version_id
+      and upper(t.train_code) = upper(trim(v_row.train_code))
+      and ts.is_published = true
+      and t.is_published = true
+      and t.is_active = true
+      and ts.effective_from <= current_date
+      and (ts.effective_to is null or ts.effective_to >= current_date);
+
+    if v_schedule_id is null then
+      raise exception using errcode='P0002', message='published_train_schedule_not_found_in_selected_version';
+    end if;
+
+    select s.id, s.source_id, s.is_published
+      into v_station_id, v_station_source_id, v_station_published
+    from public.stations s
+    where upper(s.station_code) = upper(trim(v_row.station_code))
+    for update;
+
+    if v_station_id is null then
+      if nullif(trim(v_row.station_name_en),'') is null
+        or nullif(trim(v_row.station_name_bn),'') is null then
+        raise exception using errcode='P0002', message='new_station_requires_bilingual_names';
+      end if;
+      insert into public.stations(
+        station_code, name_en, name_bn, source_id, source_reference, is_active, is_published
+      ) values (
+        upper(trim(v_row.station_code)), trim(v_row.station_name_en), trim(v_row.station_name_bn),
+        v_stage.source_id, v_stage.source_reference, true, false
+      ) returning id into v_station_id;
+      v_new_stations := v_new_stations + 1;
+    elsif v_station_published = false and v_station_source_id is distinct from v_stage.source_id then
+      raise exception using errcode='23505', message='unpublished_station_code_owned_by_another_source';
+    end if;
+
+    insert into public.schedule_stops as existing(
+      train_schedule_id, station_id, stop_sequence, arrival_time, departure_time,
+      day_offset, halt_minutes, source_id, is_published, verified_at
+    ) values (
+      v_schedule_id, v_station_id, v_row.stop_sequence,
+      nullif(v_row.arrival_time,'')::time, nullif(v_row.departure_time,'')::time,
+      coalesce(v_row.day_offset,0), v_row.halt_minutes, v_stage.source_id, false, null
+    )
+    on conflict (train_schedule_id, stop_sequence) do update
+      set station_id = excluded.station_id,
+          arrival_time = excluded.arrival_time,
+          departure_time = excluded.departure_time,
+          day_offset = excluded.day_offset,
+          halt_minutes = excluded.halt_minutes,
+          source_id = excluded.source_id,
+          is_published = false,
+          verified_at = null
+      where existing.is_published = false;
+
+    if not exists (
+      select 1 from public.schedule_stops ss
+      where ss.train_schedule_id = v_schedule_id
+        and ss.stop_sequence = v_row.stop_sequence
+        and ss.station_id = v_station_id
+        and ss.is_published = false
+    ) then
+      raise exception using errcode='23505', message='published_stop_conflict';
+    end if;
+
+    if v_row.distance_from_origin_km is not null then
+      insert into public.route_stations as existing_route(
+        route_id, station_id, sequence_no, distance_from_origin_km, source_id, is_published, verified_at
+      ) values (
+        v_route_id, v_station_id, v_row.stop_sequence, v_row.distance_from_origin_km,
+        v_stage.source_id, false, null
+      )
+      on conflict (route_id, sequence_no) do update
+        set station_id = excluded.station_id,
+            distance_from_origin_km = excluded.distance_from_origin_km,
+            source_id = excluded.source_id,
+            is_published = false,
+            verified_at = null
+        where existing_route.is_published = false;
+    end if;
+  end loop;
+
+  update public.timetable_stop_import_staging
+  set status = 'promoted', promoted_at = now(), promoted_by = p_actor_id, import_batch_id = v_batch_id
+  where id = p_staging_id;
+
+  insert into public.admin_audit_logs(actor_id, action, target_table, target_id, metadata)
+  values (
+    p_actor_id, 'timetable.stops.promote_stage', 'timetable_stop_import_staging', p_staging_id,
+    jsonb_build_object('schedule_version_code', v_version.version_code,
+      'rows_promoted', v_rows, 'new_station_drafts', v_new_stations, 'import_batch_id', v_batch_id)
+  );
+
+  return jsonb_build_object(
+    'staging_id', p_staging_id,
+    'status', 'promoted',
+    'rows_promoted', v_rows,
+    'new_station_drafts', v_new_stations,
+    'import_batch_id', v_batch_id,
+    'publicly_visible', false
+  );
+end;
+$$;
+
+revoke all on function public.promote_train_schedule_stop_staging(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.promote_train_schedule_stop_staging(uuid,uuid)
   to service_role;
