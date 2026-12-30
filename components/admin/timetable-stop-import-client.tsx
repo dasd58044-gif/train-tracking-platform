@@ -310,6 +310,17 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
             </select>
           </label>
           <label>
+            Draft timetable version
+            <select value={scheduleVersionCode} onChange={(event) => setScheduleVersionCode(event.target.value)} disabled={!draftVersions.length}>
+              {draftVersions.map((version) => (
+                <option key={version.id} value={version.version_code}>
+                  {version.version_code} · {version.data_sources.source_name} · {version.effective_from}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!draftVersions.length ? <small>কোনো Draft timetable version পাওয়া যায়নি। আগে একটি Draft version তৈরি করতে হবে।</small> : null}
+          <label>
             Source reference / কার্যকর তারিখ
             <input value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} maxLength={500} />
           </label>
@@ -345,6 +356,51 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
         </div>
         {error ? <p role="alert" className="passenger-report-error">{error}</p> : null}
         {message ? <p role="status" className="passenger-report-message">{message}</p> : null}
+      </section>
+
+      <section style={{ display: "grid", gap: 12 }}>
+        <div className="directory-heading">
+          <div>
+            <span className="section-kicker">PRIVATE REVIEW QUEUE</span>
+            <h2>Staged Stop Imports</h2>
+            <p className="inner-lead">CSV rows এখানে private থাকবে। Review approve করলেও এগুলো public train page-এ যাবে না।</p>
+          </div>
+          <button className="button button-quiet" type="button" onClick={() => void refreshStaging()}>রিফ্রেশ</button>
+        </div>
+        {!stagedImports.length ? <div className="empty-state"><h2>কোনো staged import নেই</h2><p>উপরের form থেকে সরকারি উৎসের CSV staging করুন।</p></div> : null}
+        {stagedImports.map((item) => (
+          <article className="shortcut-card timetable-draft-card" key={item.id}>
+            <div className="report-review-top">
+              <div>
+                <strong>{item.schedule_versions.version_code}</strong>
+                <small>{item.data_sources.source_name} · {item.row_count} rows · {new Date(item.created_at).toLocaleString()}</small>
+              </div>
+              <span className="train-data-pill pending">{item.status}</span>
+            </div>
+            <small>Source reference: {item.source_reference}</small>
+            <div className="timetable-preview-table">
+              {item.rows.slice(0, 10).map((row, index) => (
+                <div key={row.train_code + row.stop_sequence + index}>
+                  <b>{row.train_code}</b><span>{row.station_code}</span>
+                  <span>#{row.stop_sequence}</span>
+                  <span>{row.arrival_time ?? "—"} / {row.departure_time ?? "—"}</span>
+                </div>
+              ))}
+            </div>
+            {item.rows.length > 10 ? <small>আরও {item.rows.length - 10}টি row private staging-এ আছে।</small> : null}
+            {item.review_note ? <small>Review note: {item.review_note}</small> : null}
+            {canPublish && item.status === "pending_review" ? (
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button className="button button-primary" type="button" disabled={reviewingId === item.id} onClick={() => void reviewStaging(item.id, "approved")}>
+                  Approve review (public নয়)
+                </button>
+                <button className="button button-quiet" type="button" disabled={reviewingId === item.id} onClick={() => void reviewStaging(item.id, "rejected")}>
+                  Reject
+                </button>
+              </div>
+            ) : null}
+          </article>
+        ))}
       </section>
 
       <section style={{ display: "grid", gap: 12 }}>
