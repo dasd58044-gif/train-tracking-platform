@@ -140,10 +140,12 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
       const versions = payload.draft_versions ?? [];
       setDraftVersions(versions);
       setStagedImports(payload.staging_records ?? []);
-      setScheduleVersionCode((current: string) =>
-        current && versions.some((version: DraftVersion) => version.version_code === current)
-          ? current
-          : versions[0]?.version_code ?? "");
+      const selected = versions.find((version: DraftVersion) => version.version_code === scheduleVersionCode) ?? versions[0];
+      setScheduleVersionCode(selected?.version_code ?? "");
+      if (selected) {
+        setSourceKey(selected.data_sources.source_key);
+        setSourceReference(selected.data_sources.source_name + " · effective " + selected.effective_from);
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Staging তালিকা লোড হয়নি।");
     }
@@ -329,14 +331,21 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
         <div className="timetable-import-form">
           <label>
             সরকারি উৎস
-            <select value={sourceKey} onChange={(event) => onSourceChange(event.target.value)}>
+            <select value={sourceKey} disabled>
               <option value="br_wtt54_west">Bangladesh Railway WTT-54 · West Zone</option>
               <option value="br_wtt54_east">Bangladesh Railway WTT-54 · East Zone</option>
             </select>
           </label>
           <label>
             Draft timetable version
-            <select value={scheduleVersionCode} onChange={(event) => setScheduleVersionCode(event.target.value)} disabled={!draftVersions.length}>
+            <select value={scheduleVersionCode} onChange={(event) => {
+              const selected = draftVersions.find((version) => version.version_code === event.target.value);
+              setScheduleVersionCode(event.target.value);
+              if (selected) {
+                setSourceKey(selected.data_sources.source_key);
+                setSourceReference(selected.data_sources.source_name + " · effective " + selected.effective_from);
+              }
+            }} disabled={!draftVersions.length}>
               {draftVersions.map((version) => (
                 <option key={version.id} value={version.version_code}>
                   {version.version_code} · {version.data_sources.source_name} · {version.effective_from}
