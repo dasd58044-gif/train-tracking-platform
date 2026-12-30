@@ -35,7 +35,7 @@ type StagedImport = {
   source_reference: string;
   created_at: string;
   review_note: string | null;
-  schedule_versions: { version_code: string; status: string };
+  schedule_versions: { version_code: string; status: string; is_current: boolean; effective_from: string; effective_to: string | null };
   data_sources: { source_key: string; source_name: string };
 };
 
@@ -274,6 +274,31 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
     }
   }
 
+
+  async function promoteStaging(stagingId: string) {
+    setReviewingId(stagingId);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/v1/admin/timetable/stop-stage/promote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ staging_id: stagingId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message ?? "Approved staging promote করা যায়নি।");
+      setMessage(
+        `${payload.result?.rows_promoted ?? 0}টি stop unpublished draft হিসেবে যুক্ত হয়েছে। ${payload.result?.new_station_drafts ?? 0}টি নতুন station draft হয়েছে। Station approval ও stop publication এখনো বাকি।`,
+      );
+      await refreshStaging();
+      await refreshDrafts();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Promotion ব্যর্থ হয়েছে।");
+    } finally {
+      setReviewingId("");
+    }
+  }
+
   async function publish(scheduleId: string) {
     setPublishingId(scheduleId);
     setError("");
@@ -398,6 +423,17 @@ export default function TimetableStopImportClient({ canPublish }: { canPublish: 
                   Reject
                 </button>
               </div>
+            ) : null}
+            {canPublish && item.status === "approved" && item.schedule_versions.status === "published" && item.schedule_versions.is_current ? (
+              <button className="button button-primary" type="button" disabled={reviewingId === item.id} onClick={() => void promoteStaging(item.id)}>
+                {reviewingId === item.id ? "Draft import হচ্ছে..." : "Approved rows → private stop drafts"}
+              </button>
+            ) : null}
+            {item.status === "approved" && item.schedule_versions.status !== "published" ? (
+              <small>Timetable version এখনো Draft। Version আনুষ্ঠানিকভাবে publish/current না হওয়া পর্যন্ত stop rows promote করা যাবে না।</small>
+            ) : null}
+            {item.status === "promoted" ? (
+              <small>Stop rows draft হিসেবে import হয়েছে। Station review এবং তারপর stop publication প্রয়োজন।</small>
             ) : null}
           </article>
         ))}
